@@ -16,10 +16,12 @@ android {
     defaultConfig {
         applicationId = "com.sl.uptivue"
         minSdk = 33
+        ndk { abiFilters.addAll(listOf("arm64-v8a", "x86_64")) }
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testProguardFiles("proguard-android-test.pro")
     }
     testBuildType = "release"
     compileOptions {

@@ -86,7 +86,7 @@
     <string name="network_tls">TLS</string>
     <string name="network_timeout">Тайм-аут</string>
     <string name="network_io">Другая ошибка ввода-вывода</string>
-    <string name="network_no_path">Нет сети по умолчанию</string>
+    <string name="network_no_path">Нет доступной сети по умолчанию</string>
     <string name="network_path_changed">Изменился наблюдаемый сетевой контекст</string>
     <string name="network_cancelled_gap">Отменено</string>
     <string name="network_restricted">Сетевой доступ ограничен</string>

@@ -1,0 +1,82 @@
+name: M2 preparation
+
+on:
+  push:
+    branches: [m2/availability-contract]
+
+permissions: {}
+
+concurrency:
+  group: m2-preparation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  candidate:
+    if: github.ref == 'refs/heads/m2/availability-contract'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb
+        with:
+          validate-wrappers: true
+          cache-provider: basic
+          cache-read-only: true
+      - name: Verify wrapper
+        run: echo "b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+      - name: Install stable platform
+        run: sdkmanager --channel=0 "platforms;android-37.0" "build-tools;37.0.0"
+      - name: Verify network dependency availability
+        run: |
+          curl --head --fail --silent --show-error --retry 2 https://repo.maven.apache.org/maven2/com/squareup/okhttp3/okhttp/5.5.1/okhttp-5.5.1.pom
+          curl --head --fail --silent --show-error --retry 2 https://repo.maven.apache.org/maven2/com/squareup/okhttp3/mockwebserver/5.5.1/mockwebserver-5.5.1.pom
+          curl --head --fail --silent --show-error --retry 2 https://repo.maven.apache.org/maven2/com/squareup/okhttp3/okhttp-tls/5.5.1/okhttp-tls-5.5.1.pom
+      - name: Create disposable CI key
+        run: |
+          set -euo pipefail
+          umask 077
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ci-only.p12" -storetype PKCS12 -storepass ci-only -keypass ci-only -alias ci -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Uptivue M2 CI only"
+          echo "UPTIVUE_CI_KEYSTORE=$RUNNER_TEMP/ci-only.p12" >> "$GITHUB_ENV"
+      - name: Compile and test M2 with proposed dependency metadata
+        run: ./gradlew --no-daemon --write-locks --write-verification-metadata sha256 :core:test :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease :app:assembleReleaseAndroidTest --stacktrace
+      - name: Expose candidate metadata and schema for review
+        if: always()
+        run: |
+          set -euo pipefail
+          for file in gradle/verification-metadata.xml app/gradle.lockfile core/gradle.lockfile app/schemas/com.sl.uptivue.data.EvidenceDatabase/2.json; do
+            if test -f "$file"; then
+              echo "BEGIN_CANDIDATE $file"
+              cat "$file"
+              printf '\nEND_CANDIDATE %s\n' "$file"
+            fi
+          done
+      - name: Upload reports only
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: m2-proposed-baseline
+          path: |
+            core/build/test-results/test/
+            app/build/test-results/testReleaseUnitTest/
+            app/build/reports/lint-results-release.*
+            app/schemas/
+            gradle/verification-metadata.xml
+            app/gradle.lockfile
+            core/gradle.lockfile
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Remove disposable CI key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/ci-only.p12"

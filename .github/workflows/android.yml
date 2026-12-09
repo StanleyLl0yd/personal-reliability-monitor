@@ -53,26 +53,18 @@ jobs:
           keytool -genkeypair -keystore "$RUNNER_TEMP/ci-only.p12" -storetype PKCS12 -storepass ci-only -keypass ci-only -alias ci -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Uptivue CI only"
           echo "UPTIVUE_CI_KEYSTORE=$RUNNER_TEMP/ci-only.p12" >> "$GITHUB_ENV"
       - name: Release configuration tests and packaging
-        run: ./gradlew --no-daemon --write-locks --write-verification-metadata sha256 :core:test :app:testReleaseUnitTest :app:lintRelease :app:bundleRelease :app:assembleRelease :app:assembleReleaseAndroidTest --stacktrace
-      - name: Expose bootstrap dependency metadata for review
+        run: ./gradlew --no-daemon --dependency-verification=strict :core:test :app:testReleaseUnitTest :app:lintRelease :app:bundleRelease :app:assembleRelease :app:assembleReleaseAndroidTest --stacktrace
+      - name: Ensure tracked schema and dependency baseline remain unchanged
         run: |
-          echo BEGIN_VERIFICATION_METADATA
-          cat gradle/verification-metadata.xml
-          echo END_VERIFICATION_METADATA
-          for f in app/gradle.lockfile core/gradle.lockfile; do
-            echo "BEGIN_LOCKFILE $f"
-            cat "$f"
-            echo "END_LOCKFILE $f"
-          done
-          echo BEGIN_ROOM_SCHEMA
-          cat app/schemas/com.sl.uptivue.data.EvidenceDatabase/1.json
-          echo END_ROOM_SCHEMA
+          test -z "$(git status --porcelain -- app/schemas app/gradle.lockfile core/gradle.lockfile gradle/verification-metadata.xml)"
       - name: Inspect CI-only release package
         run: |
           set -euo pipefail
           tools="$ANDROID_HOME/build-tools/37.0.0"
           apk=app/build/outputs/apk/release/app-release.apk
-          "$tools/apksigner" verify --verbose "$apk"
+          expected="$(keytool -exportcert -keystore "$UPTIVUE_CI_KEYSTORE" -alias ci -storepass ci-only | sha256sum | cut -d' ' -f1)"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee "$RUNNER_TEMP/apk-signature.txt"
+          python3 scripts/verify_apk_signer.py "$RUNNER_TEMP/apk-signature.txt" "$expected"
           "$tools/zipalign" -c -P 16 -v 4 "$apk"
           "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
           grep -F "package: name='com.sl.uptivue' versionCode='1' versionName='0.1.0'" "$RUNNER_TEMP/badging.txt"
@@ -80,8 +72,7 @@ jobs:
           grep -F "targetSdkVersion:'37'" "$RUNNER_TEMP/badging.txt"
           if grep -F "application-debuggable" "$RUNNER_TEMP/badging.txt"; then exit 1; fi
           test -s app/build/outputs/bundle/release/app-release.aab
-          jarsigner -verify app/build/outputs/bundle/release/app-release.aab | tee "$RUNNER_TEMP/aab-verification.txt"
-          grep -F "jar verified." "$RUNNER_TEMP/aab-verification.txt"
+          java scripts/VerifyBundle.java app/build/outputs/bundle/release/app-release.aab "$expected"
           python3 scripts/verify_native_alignment.py "$apk" app/build/outputs/bundle/release/app-release.aab
           if find app/build/outputs -name '*debug*.apk' | grep -q .; then exit 1; fi
       - name: Enable KVM

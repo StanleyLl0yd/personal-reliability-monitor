@@ -86,7 +86,7 @@
     <string name="network_tls">TLS</string>
     <string name="network_timeout">Timeout</string>
     <string name="network_io">Other I/O</string>
-    <string name="network_no_path">No default network</string>
+    <string name="network_no_path">No accessible default network</string>
     <string name="network_path_changed">Observed network context changed</string>
     <string name="network_cancelled_gap">Cancelled</string>
     <string name="network_restricted">Network access restricted</string>
