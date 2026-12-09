@@ -1,0 +1,67 @@
+{
+  "status": "approved direction; contrast and device validation pending",
+  "brand": {
+    "reliabilityBlue": "#2856B8",
+    "signalTeal": "#087F76",
+    "deepSlate": "#152337",
+    "glacier": "#F4F7FB",
+    "midnight": "#101722",
+    "mist": "#94A3B8"
+  },
+  "semanticLight": {
+    "observedNormal": "#16845B",
+    "information": "#2856B8",
+    "warning": "#B7791F",
+    "confirmedViolation": "#C24138",
+    "unknown": "#64748B",
+    "insufficientCoverage": "#7956B5",
+    "activeDiagnostics": "#087F76"
+  },
+  "themeExamples": {
+    "light": {
+      "background": "#F4F7FB",
+      "surface": "#FFFFFF",
+      "onSurface": "#152337",
+      "primary": "#2856B8",
+      "onPrimary": "#FFFFFF",
+      "secondaryText": "#52647A"
+    },
+    "dark": {
+      "background": "#101722",
+      "surface": "#1B2839",
+      "onSurface": "#E5EDF8",
+      "primary": "#8CACFF",
+      "onPrimary": "#102349",
+      "secondaryText": "#94A3B8",
+      "signal": "#5ED9BC"
+    }
+  },
+  "layout": {
+    "gridDp": 4,
+    "spacingDp": [
+      8,
+      12,
+      16,
+      24,
+      32
+    ],
+    "cardRadiusDp": 16,
+    "controlRadiusDp": 12
+  },
+  "typography": {
+    "ui": "system",
+    "headingWeights": [
+      500,
+      600
+    ],
+    "bodyWeight": 400,
+    "numeric": "tabular when supported",
+    "diagnostic": "monospace when appropriate"
+  },
+  "themeModes": [
+    "system",
+    "light",
+    "dark"
+  ],
+  "dynamicColor": "optional; preserve diagnostic semantics and contrast"
+}

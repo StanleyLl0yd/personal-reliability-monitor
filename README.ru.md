@@ -2,6 +2,10 @@
 
 [English](README.md) · **Русский**
 
+![Uptivue — Надёжность без догадок.](assets/brand/banner.ru.svg)
+
+**Надёжность без догадок.**
+
 [![Целевая платформа Android 13+](https://img.shields.io/badge/Android-13%2B-3DDC84?logo=android&logoColor=white)](COMPATIBILITY_MATRIX.md)
 [![Kotlin-first](https://img.shields.io/badge/Kotlin-first-7F52FF?logo=kotlin&logoColor=white)](ARCHITECTURE.md)
 [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)](DESIGN.md)
