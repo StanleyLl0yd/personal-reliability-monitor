@@ -49,7 +49,8 @@ Uptivue is still in the design phase. The engineering foundation is agreed, but 
 
 Curious about the details?
 
-- [Product direction](PRODUCT.md) · [Roadmap](ROADMAP.md) · [Design](DESIGN.md)
+- [Product direction](PRODUCT.md) · [Features](FEATURES.md) · [User journeys](USER_SCENARIOS.md)
+- [Roadmap](ROADMAP.md) · [Design](DESIGN.md)
 - [Architecture](ARCHITECTURE.md) · [Evidence model](EVIDENCE_MODEL.md) · [Reliability capabilities](RELIABILITY_MATRIX.md)
 - [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Performance](PERFORMANCE.md)
 - [Testing](TESTING.md) · [Compatibility](COMPATIBILITY_MATRIX.md) · [Release criteria](RELEASE_CRITERIA.md)
@@ -60,4 +61,4 @@ Curious about the details?
 
 The plan is a useful free edition and an optional Pro upgrade you buy once. No ads, no subscriptions and no tracking. Paying extra should get you more tools, not more honest answers.
 
-The source is available under [PolyForm Noncommercial 1.0.0](LICENSE), with [separate brand rights](LICENSING.md). It isn't an open-source license. Commercial use outside its terms requires permission. The [Free/Pro model](MONETIZATION.md) is agreed; pricing, the exact feature split and availability are still to be worked out.
+The source is available under [PolyForm Noncommercial 1.0.0](LICENSE), with [separate brand rights](LICENSING.md). It isn't an open-source license. Commercial use outside its terms requires permission. The [Free/Pro model](MONETIZATION.md) and [feature split](FEATURES.md#free--pro-allocation) are agreed. Free includes everyday monitoring, incident explanations and basic retesting; Pro adds deeper investigation, structured before-and-after tests and extra automation. Pricing, numerical limits and purchase availability are still to be worked out.
