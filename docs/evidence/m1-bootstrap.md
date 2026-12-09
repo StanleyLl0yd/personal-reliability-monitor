@@ -27,3 +27,7 @@ Run 48389216645 concluded failure at root Gradle configuration: Kotlin JVM plugi
 ## Third CI attempt and corrective change
 
 Run 48389961195 failed resolving the explicit Kotlin Gradle plugin module 2.2.10 before compilation. This is a runner dependency-resolution failure, not proof the published version does not exist. Security run 48389961234: Gitleaks and dependency review succeeded; CodeQL failed. Upgrade the independently selected Kotlin plugin to stable 2.4.20, compatible with the selected Gradle and AGP versions per https://kotlinlang.org/docs/gradle-configure-project.html. Prioritize Maven Central and check both Kotlin plugin POMs before build. Actual successful resolution remains to be demonstrated; no preview fallback, no SDK downgrade.
+
+## Fourth build attempt
+
+[Run 48390757497](https://github.com/StanleyLl0yd/uptivue/actions/runs/48390757497) at 9390137e4e6726106eebd0e106ce542ffb0ec601 resolved Kotlin 2.4.20 and progressed to :app:hiltJavaCompileRelease, which failed because Hilt 2.59.2 supports metadata up to 2.3.0. Hilt 2.60 adds support for Kotlin 2.4 metadata; 2.60.1 fixes subsequent regressions. Pin 2.60.1 (https://github.com/google/dagger/releases/tag/dagger-2.60.1). Successful complete build and tests still pending.
