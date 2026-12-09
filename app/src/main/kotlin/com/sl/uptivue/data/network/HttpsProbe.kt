@@ -9,6 +9,7 @@ import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 import javax.net.ssl.SSLException
@@ -36,12 +37,17 @@ class HttpsEndpoint private constructor(internal val url: HttpUrl) {
                 parsed.encodedFragment != null
             ) return null
             val authority = input.substringAfter("://").substringBefore('/')
-            if ('@' in authority) return null
+            if (authority.isEmpty() || '@' in authority) return null
             return HttpsEndpoint(parsed)
         }
     }
 
     override fun toString(): String = "HttpsEndpoint(redacted)"
+}
+
+private class ExchangeBudget {
+    val attempted = AtomicBoolean(false)
+    @Volatile var observedStatus: Int? = null
 }
 
 @Singleton
@@ -50,18 +56,22 @@ class HttpsProbe internal constructor(private val client: OkHttpClient) {
 
     suspend fun check(endpoint: HttpsEndpoint): ProbeOutcome =
         suspendCancellableCoroutine { continuation ->
-            val request = Request.Builder().url(endpoint.url).head().build()
+            val budget = ExchangeBudget()
+            val request = Request.Builder().url(endpoint.url).head()
+                .tag(ExchangeBudget::class.java, budget).build()
             val call = client.newCall(request)
             continuation.invokeOnCancellation { call.cancel() }
             call.enqueue(object : Callback {
                 override fun onFailure(call: Call, e: IOException) {
-                    continuation.resume(ProbeOutcome.Failed(classify(e)))
+                    continuation.resume(budget.observedStatus?.let(::responseOutcome) ?: ProbeOutcome.Failed(classify(e)))
                 }
 
                 override fun onResponse(call: Call, response: Response) {
-                    val result = response.use {
-                        if (it.code in 100..599) ProbeOutcome.HttpResponse(it.code)
-                        else ProbeOutcome.Unobserved(CoverageGap.UNAVAILABLE)
+                    val result = responseOutcome(budget.observedStatus ?: response.code)
+                    try {
+                        response.close()
+                    } catch (_: IOException) {
+                        // The HEAD response status was already observed.
                     }
                     continuation.resume(result)
                 }
@@ -82,6 +92,18 @@ class HttpsProbe internal constructor(private val client: OkHttpClient) {
             .proxyAuthenticator(Authenticator.NONE)
             .cache(null)
             .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
+            .addNetworkInterceptor { chain ->
+                val budget = chain.request().tag(ExchangeBudget::class.java)
+                    ?: throw IOException("Missing probe exchange budget")
+                if (!budget.attempted.compareAndSet(false, true)) {
+                    throw IOException("Additional HTTP exchange refused")
+                }
+                chain.proceed(chain.request()).also { budget.observedStatus = it.code }
+            }
+
+        private fun responseOutcome(code: Int): ProbeOutcome =
+            if (code in 100..599) ProbeOutcome.HttpResponse(code)
+            else ProbeOutcome.Unobserved(CoverageGap.UNAVAILABLE)
 
         internal fun classify(error: IOException): ProbeFailure = when (error) {
             is UnknownHostException -> ProbeFailure.DNS

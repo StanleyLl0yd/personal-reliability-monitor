@@ -24,7 +24,7 @@ class HttpsProbeTest {
         )) assertNotNull(valid, HttpsEndpoint.parse(valid))
         for (invalid in listOf(
             "http://example.test/", "https://", "ftp://example.test/",
-            "https://user:pass@example.test/", "https://@example.test/",
+            "https://user:pass@example.test/", "https://@example.test/", "https:////example.test/",
             "https://example.test/?secret=1", "https://example.test/#fragment",
             "https://example.test/\n", " https://example.test/",
             "https://example.test/\\foo", "https://example.test/" + "a".repeat(2048),
@@ -55,6 +55,11 @@ class HttpsProbeTest {
             assertEquals(ProbeOutcome.HttpResponse(302), probe.check(endpoint))
             assertEquals("/health", server.takeRequest().path)
             assertEquals(2, server.requestCount)
+            server.enqueue(MockResponse().setResponseCode(503).addHeader("Retry-After", "0"))
+            server.enqueue(MockResponse().setResponseCode(204))
+            assertEquals(ProbeOutcome.HttpResponse(503), probe.check(endpoint))
+            assertEquals("/health", server.takeRequest().path)
+            assertEquals(3, server.requestCount)
         }
         Unit
     }
