@@ -3,6 +3,10 @@ package com.sl.uptivue.data
 import android.content.Context
 import android.os.SystemClock
 import androidx.room.*
+import com.sl.uptivue.data.network.AvailabilityDao
+import com.sl.uptivue.data.network.AvailabilityContractRow
+import com.sl.uptivue.data.network.AvailabilityObservationRow
+import com.sl.uptivue.data.network.AVAILABILITY_MIGRATION
 import com.sl.uptivue.core.evidence.EvidenceFactory
 import dagger.Module
 import dagger.Provides
@@ -49,9 +53,10 @@ abstract class TestEvidenceDao {
     abstract suspend fun deleteTests()
 }
 
-@Database(entities = [TestEvidenceRow::class], version = 1, exportSchema = true)
+@Database(entities = [TestEvidenceRow::class, AvailabilityContractRow::class, AvailabilityObservationRow::class], version = 2, exportSchema = true)
 abstract class EvidenceDatabase : RoomDatabase() {
     abstract fun tests(): TestEvidenceDao
+    abstract fun availability(): AvailabilityDao
 }
 
 @Module
@@ -61,11 +66,15 @@ object EvidenceModule {
     @Singleton
     fun database(@ApplicationContext context: Context): EvidenceDatabase =
         Room.databaseBuilder(context, EvidenceDatabase::class.java, "evidence.db")
+            .addMigrations(AVAILABILITY_MIGRATION)
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
             .build()
 
     @Provides
     fun dao(database: EvidenceDatabase): TestEvidenceDao = database.tests()
+
+    @Provides
+    fun availability(database: EvidenceDatabase): AvailabilityDao = database.availability()
 }
 
 @Singleton

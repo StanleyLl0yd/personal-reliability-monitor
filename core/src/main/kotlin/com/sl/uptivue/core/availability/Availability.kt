@@ -35,6 +35,7 @@ data class ProbeEvidence(
     val completedElapsedMillis: Long,
     val context: ProbeContext,
     val outcome: ProbeOutcome,
+    val scopeGap: CoverageGap? = null,
 ) {
     init {
         require(contractRevision > 0)
@@ -90,7 +91,7 @@ object AvailabilityEvaluator {
         fun accepted(outcome: ContractOutcome, anchor: FailureAnchor? = null) =
             AssessmentResult.Accepted(AvailabilityAssessment(current, outcome, anchor))
 
-        if (current.outcome is ProbeOutcome.Unobserved || current.context.pathToken == null) {
+        if (current.scopeGap != null || current.outcome is ProbeOutcome.Unobserved || current.context.pathToken == null) {
             return accepted(ContractOutcome.UNKNOWN)
         }
         if (current.outcome is ProbeOutcome.HttpResponse && current.outcome.statusCode in 200..299) {

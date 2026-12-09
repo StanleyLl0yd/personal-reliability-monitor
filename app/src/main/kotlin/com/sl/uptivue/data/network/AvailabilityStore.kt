@@ -1,0 +1,232 @@
+package com.sl.uptivue.data.network
+
+import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.sl.uptivue.core.availability.*
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+@Entity(tableName = "availability_contract")
+data class AvailabilityContractRow(
+    @PrimaryKey val id: String,
+    val revision: Int,
+    val graceMillis: Long,
+    val endpointCiphertext: ByteArray,
+    val createdWallMillis: Long,
+)
+
+@Entity(
+    tableName = "availability_observation",
+    foreignKeys = [ForeignKey(
+        entity = AvailabilityContractRow::class,
+        parentColumns = ["id"],
+        childColumns = ["contractId"],
+        onDelete = ForeignKey.CASCADE,
+    )],
+    indices = [Index(value = ["evidenceId"], unique = true), Index(value = ["contractId"])],
+)
+data class AvailabilityObservationRow(
+    @PrimaryKey(autoGenerate = true) val sequence: Long = 0,
+    val evidenceId: String,
+    val contractId: String,
+    val contractRevision: Int,
+    val completedWallMillis: Long,
+    val startedElapsedMillis: Long,
+    val completedElapsedMillis: Long,
+    val sessionId: String,
+    val pathToken: String?,
+    val outcomeKind: String,
+    val httpStatus: Int?,
+    val detail: String?,
+    val scopeGap: String?,
+    val transports: String?,
+    val platformInternet: Boolean?,
+    val platformValidated: Boolean?,
+    val metered: Boolean?,
+) {
+    fun evidence(): ProbeEvidence {
+        val outcome = when (outcomeKind) {
+            "HTTP" -> ProbeOutcome.HttpResponse(requireNotNull(httpStatus))
+            "FAILURE" -> ProbeOutcome.Failed(ProbeFailure.valueOf(requireNotNull(detail)))
+            "UNKNOWN" -> ProbeOutcome.Unobserved(CoverageGap.valueOf(requireNotNull(detail)))
+            else -> error("Unsupported observation kind")
+        }
+        require(if (outcomeKind == "HTTP") detail == null else httpStatus == null)
+        return ProbeEvidence(
+            UUID.fromString(evidenceId), UUID.fromString(contractId), contractRevision, sequence,
+            completedWallMillis, startedElapsedMillis, completedElapsedMillis,
+            ProbeContext(UUID.fromString(sessionId), pathToken?.let(UUID::fromString)),
+            outcome, scopeGap?.let(CoverageGap::valueOf),
+        )
+    }
+
+    companion object {
+        fun from(evidence: ProbeEvidence, path: PathCapabilities?): AvailabilityObservationRow {
+            val result = evidence.outcome
+            return AvailabilityObservationRow(
+                evidenceId = evidence.id.toString(),
+                contractId = evidence.contractId.toString(),
+                contractRevision = evidence.contractRevision,
+                completedWallMillis = evidence.completedWallMillis,
+                startedElapsedMillis = evidence.startedElapsedMillis,
+                completedElapsedMillis = evidence.completedElapsedMillis,
+                sessionId = evidence.context.sessionId.toString(),
+                pathToken = evidence.context.pathToken?.toString(),
+                outcomeKind = when (result) {
+                    is ProbeOutcome.HttpResponse -> "HTTP"
+                    is ProbeOutcome.Failed -> "FAILURE"
+                    is ProbeOutcome.Unobserved -> "UNKNOWN"
+                },
+                httpStatus = (result as? ProbeOutcome.HttpResponse)?.statusCode,
+                detail = when (result) {
+                    is ProbeOutcome.HttpResponse -> null
+                    is ProbeOutcome.Failed -> result.failure.name
+                    is ProbeOutcome.Unobserved -> result.gap.name
+                },
+                scopeGap = evidence.scopeGap?.name,
+                transports = path?.transports?.map { it.name }?.sorted()?.joinToString(","),
+                platformInternet = path?.internetCapability,
+                platformValidated = path?.validatedByPlatform,
+                metered = path?.metered,
+            )
+        }
+    }
+}
+
+enum class AppendResult { RECORDED, FULL, CONTRACT_CHANGED }
+
+@Dao
+abstract class AvailabilityDao {
+    @Query("SELECT * FROM availability_contract ORDER BY createdWallMillis DESC, id")
+    abstract suspend fun contracts(): List<AvailabilityContractRow>
+
+    @Query("SELECT * FROM availability_contract WHERE id = :id")
+    abstract suspend fun contract(id: String): AvailabilityContractRow?
+
+    @Query("SELECT * FROM availability_observation WHERE contractId = :id ORDER BY sequence")
+    abstract suspend fun observations(id: String): List<AvailabilityObservationRow>
+
+    @Query("SELECT COUNT(*) FROM availability_observation")
+    abstract suspend fun observationCount(): Int
+
+    @Query("SELECT COUNT(*) FROM availability_contract")
+    protected abstract suspend fun contractCount(): Int
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    protected abstract suspend fun insertContract(row: AvailabilityContractRow)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    protected abstract suspend fun insertObservation(row: AvailabilityObservationRow)
+
+    @Transaction
+    open suspend fun create(row: AvailabilityContractRow): Boolean {
+        if (contractCount() >= MAX_CONTRACTS) return false
+        insertContract(row)
+        return true
+    }
+
+    @Transaction
+    open suspend fun append(row: AvailabilityObservationRow): AppendResult {
+        val contract = contract(row.contractId) ?: return AppendResult.CONTRACT_CHANGED
+        if (contract.revision != row.contractRevision) return AppendResult.CONTRACT_CHANGED
+        if (observationCount() >= MAX_OBSERVATIONS) return AppendResult.FULL
+        insertObservation(row)
+        return AppendResult.RECORDED
+    }
+
+    @Query("DELETE FROM availability_contract WHERE id = :id")
+    abstract suspend fun deleteContract(id: String)
+
+    @Query("DELETE FROM availability_observation WHERE contractId = :id")
+    abstract suspend fun deleteHistory(id: String)
+
+    companion object {
+        const val MAX_CONTRACTS = 100
+        const val MAX_OBSERVATIONS = 10000
+    }
+}
+
+val AVAILABILITY_MIGRATION = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS availability_contract (id TEXT NOT NULL PRIMARY KEY, revision INTEGER NOT NULL, graceMillis INTEGER NOT NULL, endpointCiphertext BLOB NOT NULL, createdWallMillis INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS availability_observation (sequence INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, evidenceId TEXT NOT NULL, contractId TEXT NOT NULL, contractRevision INTEGER NOT NULL, completedWallMillis INTEGER NOT NULL, startedElapsedMillis INTEGER NOT NULL, completedElapsedMillis INTEGER NOT NULL, sessionId TEXT NOT NULL, pathToken TEXT, outcomeKind TEXT NOT NULL, httpStatus INTEGER, detail TEXT, scopeGap TEXT, transports TEXT, platformInternet INTEGER, platformValidated INTEGER, metered INTEGER, FOREIGN KEY(contractId) REFERENCES availability_contract(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_availability_observation_evidenceId ON availability_observation (evidenceId)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_availability_observation_contractId ON availability_observation (contractId)")
+    }
+}
+
+data class SavedAvailabilityContract(
+    val rule: AvailabilityContract,
+    val endpoint: HttpsEndpoint,
+) {
+    fun address(): String = endpoint.url.toString()
+}
+
+data class StoredContractSummary(val id: UUID, val graceMillis: Long, val address: String?)
+
+data class ContractHistory(
+    val records: List<AvailabilityObservationRow>,
+    val timeline: AvailabilityTimeline,
+)
+
+@Singleton
+class AvailabilityStore @Inject constructor(
+    private val dao: AvailabilityDao,
+    private val cipher: EndpointCipher,
+) {
+    suspend fun contracts(): List<StoredContractSummary> = withContext(Dispatchers.IO) {
+        dao.contracts().map { row ->
+            val id = UUID.fromString(row.id)
+            val address = try {
+                decrypt(row).address()
+            } catch (_: java.security.GeneralSecurityException) {
+                null
+            } catch (_: IllegalArgumentException) {
+                null
+            } catch (_: IllegalStateException) {
+                null
+            }
+            StoredContractSummary(id, row.graceMillis, address)
+        }
+    }
+
+    suspend fun create(endpoint: HttpsEndpoint, graceMillis: Long): UUID? = withContext(Dispatchers.IO) {
+        require(graceMillis >= 0)
+        val id = UUID.randomUUID()
+        val row = AvailabilityContractRow(
+            id.toString(), 1, graceMillis, cipher.encrypt(id, endpoint.url.toString()),
+            System.currentTimeMillis(),
+        )
+        if (dao.create(row)) id else null
+    }
+
+    suspend fun load(id: UUID): SavedAvailabilityContract? = withContext(Dispatchers.IO) {
+        dao.contract(id.toString())?.let(::decrypt)
+    }
+
+    suspend fun history(id: UUID): ContractHistory? = withContext(Dispatchers.IO) {
+        val row = dao.contract(id.toString()) ?: return@withContext null
+        val records = dao.observations(row.id)
+        val rule = AvailabilityContract(id, row.revision, row.graceMillis)
+        ContractHistory(records, AvailabilityReplay.replay(rule, records.map { it.evidence() }))
+    }
+
+    suspend fun canRecord(): Boolean = dao.observationCount() < AvailabilityDao.MAX_OBSERVATIONS
+
+    suspend fun record(evidence: ProbeEvidence, capabilities: PathCapabilities?): AppendResult =
+        dao.append(AvailabilityObservationRow.from(evidence, capabilities))
+
+    suspend fun delete(id: UUID) = dao.deleteContract(id.toString())
+
+    suspend fun clearHistory(id: UUID) = dao.deleteHistory(id.toString())
+
+    private fun decrypt(row: AvailabilityContractRow): SavedAvailabilityContract {
+        val id = UUID.fromString(row.id)
+        val endpoint = requireNotNull(HttpsEndpoint.parse(cipher.decrypt(id, row.endpointCiphertext)))
+        return SavedAvailabilityContract(AvailabilityContract(id, row.revision, row.graceMillis), endpoint)
+    }
+}
