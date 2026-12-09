@@ -1,8 +1,8 @@
+![Uptivue — Надёжность без догадок.](assets/brand/banner.u-signal.ru.svg)
+
 # Uptivue
 
 [English](README.md) · **Русский**
-
-![Uptivue — Надёжность без догадок.](assets/brand/banner.ru.svg)
 
 **Надёжность без догадок.**
 

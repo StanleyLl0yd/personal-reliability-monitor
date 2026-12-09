@@ -4,7 +4,7 @@ Status: accepted by owner, 2026-12-09.
 
 Decision: Calm Technology + Evidence-Driven Visual Identity + Functional Minimalism + U-Signal Brand Mark + Dual-Theme Design System + Semantic Diagnostic Colors + Accessible Data Visualization.
 
-Use the palette, typography, layout, icon direction, themes and diagnostic semantics specified in BRAND.md and DESIGN.md. Keep English “Reliability you can see.” and Russian “Надёжность без догадок.” with their corresponding repository-local banners at the beginning of the respective READMEs. Preserve this across revisions.
+Use the palette, typography, layout, icon direction, themes and diagnostic semantics specified in BRAND.md and DESIGN.md. Keep English “Reliability you can see.” and Russian “Надёжность без догадок.” with their corresponding repository-local banners as the first content of the respective READMEs, above the title, followed by the title, language switch, readable slogan and badges. Owner clarification: the banner must precede the title. Preserve this across revisions.
 
 Rationale: distinguish personal reliability and observability from threat-detection branding; prioritize calm, explainable, accessible diagnostic information. Acknowledge observation gaps instead of conveying false confidence.
 
