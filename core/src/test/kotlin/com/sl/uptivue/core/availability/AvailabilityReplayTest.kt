@@ -1,0 +1,11 @@
+package com.sl.uptivue.core.availability
+
+import org.junit.Test
+
+class AvailabilityReplayTest {
+    @Test fun deduplication() = AvailabilityReplayCases.deduplicatesViolationsAndKeepsEvidence()
+    @Test fun noFalseRecovery() = AvailabilityReplayCases.unknownAndDifferentPathDoNotResolveIncident()
+    @Test fun independentPaths() = AvailabilityReplayCases.independentPathsAndRepeatIncident()
+    @Test fun ordering() = AvailabilityReplayCases.oldDuplicatesAndOutOfOrderAreIgnored()
+    @Test fun pathContext() = AvailabilityReplayCases.pathEpochRequiresObservedCallbackContext()
+}

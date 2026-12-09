@@ -1,0 +1,69 @@
+package com.sl.uptivue.core.availability
+
+import java.util.UUID
+
+enum class NetworkTransport { WIFI, CELLULAR, ETHERNET, VPN, OTHER }
+enum class DefaultPathStatus { OBSERVED, NO_DEFAULT_NETWORK, UNKNOWN }
+
+data class PathCapabilities(
+    val transports: Set<NetworkTransport>,
+    val internetCapability: Boolean,
+    val validatedByPlatform: Boolean,
+    val metered: Boolean,
+)
+
+data class DefaultPathSnapshot(
+    val context: ProbeContext,
+    val status: DefaultPathStatus,
+    val capabilities: PathCapabilities?,
+)
+
+class PathEpochTracker<N : Any>(private val sessionId: UUID) {
+    private var network: N? = null
+    private var capabilities: PathCapabilities? = null
+    private var linkObserved = false
+    private var token: UUID? = null
+
+    fun available(value: N) {
+        network = value
+        capabilities = null
+        linkObserved = false
+        token = null
+    }
+
+    fun capabilitiesChanged(value: N, updated: PathCapabilities) {
+        if (value != network || updated == capabilities) return
+        capabilities = updated.copy(transports = updated.transports.toSet())
+        renew()
+    }
+
+    fun linkChanged(value: N) {
+        if (value != network) return
+        linkObserved = true
+        renew()
+    }
+
+    fun lost(value: N) {
+        if (value != network) return
+        network = null
+        capabilities = null
+        linkObserved = false
+        token = null
+    }
+
+    fun snapshot(actual: N?): DefaultPathSnapshot {
+        if (actual == null) return unknown(DefaultPathStatus.NO_DEFAULT_NETWORK)
+        val current = token
+        if (actual != network || current == null) return unknown(DefaultPathStatus.UNKNOWN)
+        return DefaultPathSnapshot(ProbeContext(sessionId, current), DefaultPathStatus.OBSERVED, capabilities)
+    }
+
+    fun unavailable(): DefaultPathSnapshot = unknown(DefaultPathStatus.UNKNOWN)
+
+    private fun renew() {
+        token = if (capabilities != null && linkObserved) UUID.randomUUID() else null
+    }
+
+    private fun unknown(status: DefaultPathStatus) =
+        DefaultPathSnapshot(ProbeContext(sessionId, null), status, null)
+}
