@@ -1,0 +1,81 @@
+package com.sl.uptivue.data.network
+
+import com.sl.uptivue.core.availability.ProbeFailure
+import com.sl.uptivue.core.availability.ProbeOutcome
+import java.io.IOException
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLHandshakeException
+import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okhttp3.tls.HandshakeCertificates
+import okhttp3.tls.HeldCertificate
+import org.junit.Assert.*
+import org.junit.Test
+
+class HttpsProbeTest {
+    @Test fun endpointPolicy() {
+        for (valid in listOf(
+            "https://example.test/health",
+            "https://192.168.1.1:8443/",
+            "https://[::1]:8443/health",
+        )) assertNotNull(valid, HttpsEndpoint.parse(valid))
+        for (invalid in listOf(
+            "http://example.test/", "https://", "ftp://example.test/",
+            "https://user:pass@example.test/", "https://@example.test/",
+            "https://example.test/?secret=1", "https://example.test/#fragment",
+            "https://example.test/\n", " https://example.test/",
+            "https://example.test/\\foo", "https://example.test/" + "a".repeat(2048),
+        )) assertNull(HttpsEndpoint.parse(invalid))
+        assertEquals("HttpsEndpoint(redacted)", HttpsEndpoint.parse("https://example.test/private")?.toString())
+    }
+
+    @Test fun controlledTlsHeadSuccessAndNoRedirect() = runBlocking {
+        val cert = HeldCertificate.Builder().commonName("localhost").addSubjectAlternativeName("localhost").build()
+        val serverTls = HandshakeCertificates.Builder().heldCertificate(cert).build()
+        val clientTls = HandshakeCertificates.Builder().addTrustedCertificate(cert.certificate).build()
+        MockWebServer().use { server ->
+            server.useHttps(serverTls.sslSocketFactory(), false)
+            server.start()
+            val client = HttpsProbe.secureBuilder()
+                .sslSocketFactory(clientTls.sslSocketFactory(), clientTls.trustManager)
+                .build()
+            val probe = HttpsProbe(client)
+            val endpoint = requireNotNull(HttpsEndpoint.parse(server.url("/health").toString()))
+            server.enqueue(MockResponse().setResponseCode(204))
+            assertEquals(ProbeOutcome.HttpResponse(204), probe.check(endpoint))
+            val first = server.takeRequest()
+            assertEquals("HEAD", first.method)
+            assertEquals("/health", first.path)
+            assertNull(first.getHeader("Authorization"))
+            assertNull(first.getHeader("Cookie"))
+            server.enqueue(MockResponse().setResponseCode(302).addHeader("Location", server.url("/redirect")))
+            assertEquals(ProbeOutcome.HttpResponse(302), probe.check(endpoint))
+            assertEquals("/health", server.takeRequest().path)
+            assertEquals(2, server.requestCount)
+        }
+        Unit
+    }
+
+    @Test fun untrustedCertificateRejectedByProductionClient() = runBlocking {
+        val cert = HeldCertificate.Builder().commonName("localhost").addSubjectAlternativeName("localhost").build()
+        val tls = HandshakeCertificates.Builder().heldCertificate(cert).build()
+        MockWebServer().use { server ->
+            server.useHttps(tls.sslSocketFactory(), false)
+            server.start()
+            val endpoint = requireNotNull(HttpsEndpoint.parse(server.url("/health").toString()))
+            assertEquals(ProbeOutcome.Failed(ProbeFailure.TLS), HttpsProbe().check(endpoint))
+        }
+        Unit
+    }
+
+    @Test fun failureClassification() {
+        assertEquals(ProbeFailure.DNS, HttpsProbe.classify(UnknownHostException()))
+        assertEquals(ProbeFailure.CONNECTION, HttpsProbe.classify(ConnectException()))
+        assertEquals(ProbeFailure.TLS, HttpsProbe.classify(SSLHandshakeException("fixture")))
+        assertEquals(ProbeFailure.TIMEOUT, HttpsProbe.classify(SocketTimeoutException()))
+        assertEquals(ProbeFailure.IO, HttpsProbe.classify(IOException()))
+    }
+}
