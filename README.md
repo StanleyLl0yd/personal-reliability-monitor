@@ -1,25 +1,52 @@
 # Uptivue
 
-Personal Digital Reliability & Observability Platform for Android.
+**English** · [Русский](README.ru.md)
 
-Uptivue is intended to help people understand whether their digital environment behaves as expected, identify meaningful deviations and investigate incidents using local, explainable evidence. It is not an antivirus, phone cleaner or guarantee of third-party application reliability.
+[![Android 13+ (target platform)](https://img.shields.io/badge/Android-13%2B-3DDC84?logo=android&logoColor=white)](COMPATIBILITY_MATRIX.md)
+[![Kotlin-first](https://img.shields.io/badge/Kotlin-first-7F52FF?logo=kotlin&logoColor=white)](ARCHITECTURE.md)
+[![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)](DESIGN.md)
+[![Local-first](https://img.shields.io/badge/Privacy-local--first-287D74)](PRIVACY.md)
+[![Project status](https://img.shields.io/badge/Status-in%20planning-E0A336)](ROADMAP.md)
 
-**Status:** approved engineering foundation; product definition in progress. No application, validated detection capabilities, builds or releases yet.
+**When your phone lets you down, wouldn't it be nice to know why?**
 
-## Foundations
+A message turns up an hour late. An app stops doing its job in the background. Everything works on Wi-Fi, but the moment you leave home, things get interesting.
 
-- Reliability contracts, negative-event detection and explicit observation gaps.
-- Local evidence history, contextual baselines, incident correlation and personal regression testing.
-- Local-first processing, least privilege, GMS independence and no mandatory backend.
-- Android 13+; Kotlin-first; Compose; evidence-driven engineering.
+Your phone may insist that everything is fine. Your experience says otherwise.
 
-## Project documents
+Uptivue is a planned personal reliability and observability tool for Android. The idea is to help you understand what's working, what's changed and what deserves a closer look — without turning your phone into a miniature data center.
 
-- [Product](PRODUCT.md) · [Roadmap](ROADMAP.md) · [Agent instructions](AGENTS.md)
-- [Architecture](ARCHITECTURE.md) · [Evidence model](EVIDENCE_MODEL.md) · [Reliability matrix](RELIABILITY_MATRIX.md)
+## What we're building
+
+- **Keep track of what should happen.** Set expectations for recurring events, deadlines or checks, and find out when they aren't met.
+- **Spot unusual behavior.** Learn what's normal for your device rather than comparing it with an imaginary perfect smartphone.
+- **Piece together the story.** Use a local timeline of observations to investigate problems and see which events might be related.
+- **Find out whether a fix actually helped.** Compare results before and after a system update, a settings change or a troubleshooting step.
+- **Know when the evidence runs out.** If Android prevents Uptivue from observing something, it should say so instead of giving you a reassuring green checkmark.
+
+These are planned capabilities, not features available for download today.
+
+## Your phone, your data
+
+Uptivue is designed around local processing, minimal permissions and a small resource footprint. No mandatory account, cloud backend or Google Play services dependency is part of the design. Access to sensitive sources will be optional and explained before use.
+
+It's not an antivirus, a RAM cleaner or an app that promises to make your battery last until next Tuesday. And it won't pretend to see inside other apps when Android doesn't allow it.
+
+## Under the hood
+
+The approved engineering direction is Android 13 and later, Kotlin, Jetpack Compose and a local analytical engine. The emphasis is on reproducible evidence, measurable reliability and real-device testing, not on collecting impressive-looking numbers.
+
+## Where things stand
+
+Uptivue is still in the design phase. The engineering foundation is agreed, but implementation has not started. There are no installable builds or verified diagnostic capabilities yet.
+
+Curious about the details?
+
+- [Product direction](PRODUCT.md) · [Roadmap](ROADMAP.md) · [Design](DESIGN.md)
+- [Architecture](ARCHITECTURE.md) · [Evidence model](EVIDENCE_MODEL.md) · [Reliability capabilities](RELIABILITY_MATRIX.md)
 - [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Performance](PERFORMANCE.md)
 - [Testing](TESTING.md) · [Compatibility](COMPATIBILITY_MATRIX.md) · [Release criteria](RELEASE_CRITERIA.md)
-- [Contributing](CONTRIBUTING.md) · [Brand](BRAND.md) · [Design](DESIGN.md) · [Checkpoint](CHECKPOINT.md)
-- [Approved decisions](docs/adr/0001-engineering-foundation.md)
+- [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md) · [Brand](BRAND.md) · [Project checkpoint](CHECKPOINT.md)
+- [Engineering decisions](docs/adr/0001-engineering-foundation.md)
 
-License, monetization, final product scope and visual identity are pending owner decisions. Public repository visibility does not grant an open-source license.
+The license and commercial model are still being decided. A public repository is not, by itself, an open-source license.
