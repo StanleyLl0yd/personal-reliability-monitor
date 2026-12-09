@@ -6,7 +6,7 @@ Approved: Product-First, Expectation-Driven, Evidence-Based, Resource-Efficient,
 
 Product-First: deliver usable end-to-end workflows before speculative abstractions. Expectation-Driven: reliability contracts, observed behavior and user needs define implementation priorities. Evidence-Based: every diagnostic capability and claim has bounded, reproducible supporting evidence; unknown is not healthy. Resource-Efficient: event-driven, bounded and measured; optimize only demonstrated problems without sacrificing truth. Security-by-Design: preserve security, privacy, integrity, repository protections and mandatory acceptance. Autonomous: once explicitly authorized, independently implement, test, remediate and integrate approved work. Release-Oriented: complete the approved product scope, satisfy release gates and publish only authorized releases, then maintain rather than expand for its own sake.
 
-Product maturity is the execution priority: complete existing product scope and practical UX before additional research or new features. Do not mistake research, documentation, a green build or an alpha version for product completion.
+Product maturity is the execution priority: complete existing product scope and practical UX before additional research or new features. Do not mistake research, documentation, a green build or a development version for product completion.
 
 ## Execution loop
 
@@ -30,3 +30,7 @@ Planning approval is not implementation or publication authorization. Until owne
 ## Completion
 
 Maturity requires complete approved functional scope, usable Free and Pro within their agreed boundaries, all applicable release gates, actual authorized publication and post-release verification. Transition to maintenance once achieved. Fix real bugs and security issues, maintain platform compatibility, and use actual feedback for improvements. Do not generate speculative milestones merely to continue activity.
+
+## Versioning
+
+Use only numeric MAJOR.MINOR.PATCH product versions, with three nonnegative integer components and no leading zeros except zero itself (for example 0.1.0 or 1.0.0). No alphabetic prefixes or suffixes, prerelease identifiers, build metadata or other qualifiers in versionName, release versions, Git release tags or artifact version identifiers. Keep readiness, testing stage and release-channel labels separate from the version number. Android versionCode must increase monotonically for published builds. Apply this policy to project versions, not third-party dependency identifiers or internal milestone labels.

@@ -14,7 +14,7 @@ Documentation only; no application source, build, CI workflow, physical tests, v
 - Uptivue name, approved visual identity, locked original U-Signal (peak/trough) and localized README banners above titles: ADR-0002, BRAND.md, DESIGN.md. Do not change canonical geometry. Production icon/wordmark/assets still need implementation and validation.
 - Source Available, PolyForm Noncommercial 1.0.0, reserved brand rights, ethical Free/one-time Pro with store-specific adapters/local entitlement, no ads/tracking/subscriptions/mandatory backend: ADR-0003, LICENSING.md, MONETIZATION.md.
 - Complete functional scope and qualitative Free/Pro allocation: ADR-0004, FEATURES.md (14 subsystems, nine contract types, 18 shared Free + 10 Pro capabilities), USER_SCENARIOS.md (16 journeys), RELIABILITY_MATRIX.md.
-- Product-First, Expectation-Driven, Evidence-Based, Resource-Efficient, Security-by-Design, Autonomous, Release-Oriented Development. M0–M8 delivery roadmap, milestone acceptance, indicative versions, autonomous execution and cross-environment continuity: ROADMAP.md, DEVELOPMENT.md, ADR-0005. Planning only; implementation/publication not yet authorized.
+- Product-First, Expectation-Driven, Evidence-Based, Resource-Efficient, Security-by-Design, Autonomous, Release-Oriented Development. M0–M8 delivery roadmap, milestone acceptance, numeric-only MAJOR.MINOR.PATCH versions (M1–M7: 0.1.0–0.7.0; M8: 1.0.0; no prefixes/suffixes), autonomous execution and cross-environment continuity: ROADMAP.md, DEVELOPMENT.md, ADR-0005. Planning only; implementation/publication not yet authorized.
 
 ## Active blockers and next actions
 
