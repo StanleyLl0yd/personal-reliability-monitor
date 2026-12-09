@@ -20,6 +20,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sl.uptivue.data.ThemePreference
 import com.sl.uptivue.ui.SettingsState
 import com.sl.uptivue.ui.EvidenceViewModel
+import com.sl.uptivue.ui.AvailabilityViewModel
+import com.sl.uptivue.ui.networkOverview
+import com.sl.uptivue.ui.networkContracts
+import com.sl.uptivue.ui.networkDiagnostics
+import com.sl.uptivue.ui.networkHistory
+import com.sl.uptivue.ui.networkIncidents
 import com.sl.uptivue.ui.HistoryState
 import com.sl.uptivue.ui.WriteState
 import dagger.hilt.android.AndroidEntryPoint
@@ -31,11 +37,17 @@ import java.time.format.FormatStyle
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val model: EvidenceViewModel by viewModels()
+    private val network: AvailabilityViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { Uptivue(model) }
+        setContent { Uptivue(model, network) }
+    }
+
+    override fun onStop() {
+        network.pause()
+        super.onStop()
     }
 }
 
@@ -68,7 +80,7 @@ private val dark = darkColorScheme(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Uptivue(model: EvidenceViewModel) {
+private fun Uptivue(model: EvidenceViewModel, network: AvailabilityViewModel) {
     var destination by rememberSaveable { mutableStateOf(Destination.OVERVIEW) }
     var settings by rememberSaveable { mutableStateOf(false) }
     val settingsState by model.settingsState.collectAsStateWithLifecycle()
@@ -76,6 +88,7 @@ private fun Uptivue(model: EvidenceViewModel) {
     val settingsWriteFailed by model.settingsWriteFailed.collectAsStateWithLifecycle()
     val theme = (settingsState as? SettingsState.Ready)?.theme ?: ThemePreference.SYSTEM
     val history by model.history.collectAsStateWithLifecycle()
+    val networkState by network.state.collectAsStateWithLifecycle()
     val write by model.writeState.collectAsStateWithLifecycle()
     val darkTheme = theme == ThemePreference.DARK || (theme == ThemePreference.SYSTEM && isSystemInDarkTheme())
     MaterialTheme(colorScheme = if (darkTheme) dark else light) {
@@ -132,12 +145,13 @@ private fun Uptivue(model: EvidenceViewModel) {
                     item { Text(stringResource(destination.title), style = MaterialTheme.typography.headlineSmall) }
                     when (destination) {
                         Destination.OVERVIEW -> {
-                            item { InfoCard(R.string.coverage_unknown, R.string.no_monitoring) }
+                            networkOverview(networkState)
                             item { InfoCard(R.string.local_only, R.string.foundation_description) }
                         }
-                        Destination.CONTRACTS, Destination.INCIDENTS ->
-                            item { InfoCard(R.string.unavailable, R.string.no_monitoring) }
+                        Destination.CONTRACTS -> networkContracts(networkState, network)
+                        Destination.INCIDENTS -> networkIncidents(networkState, network)
                         Destination.DIAGNOSTICS -> {
+                            networkDiagnostics(networkState, network)
                             item { InfoCard(R.string.storage_test, R.string.test_explanation) }
                             item {
                                 Button(enabled = write != WriteState.BUSY, onClick = model::record) {
@@ -157,6 +171,7 @@ private fun Uptivue(model: EvidenceViewModel) {
                             }
                         }
                         Destination.HISTORY -> {
+                            networkHistory(networkState, network)
                             item { Text(stringResource(R.string.test_explanation)) }
                             when (val state = history) {
                                 HistoryState.Loading -> item { Text(stringResource(R.string.working)) }

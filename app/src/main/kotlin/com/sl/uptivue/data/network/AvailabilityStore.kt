@@ -166,7 +166,9 @@ data class SavedAvailabilityContract(
     fun address(): String = endpoint.url.toString()
 }
 
-data class StoredContractSummary(val id: UUID, val graceMillis: Long, val address: String?)
+data class StoredContractSummary(val id: UUID, val graceMillis: Long, val address: String?) {
+    override fun toString(): String = "StoredContractSummary(redacted)"
+}
 
 data class ContractHistory(
     val records: List<AvailabilityObservationRow>,
@@ -183,11 +185,9 @@ class AvailabilityStore @Inject constructor(
             val id = UUID.fromString(row.id)
             val address = try {
                 decrypt(row).address()
-            } catch (_: java.security.GeneralSecurityException) {
-                null
-            } catch (_: IllegalArgumentException) {
-                null
-            } catch (_: IllegalStateException) {
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
                 null
             }
             StoredContractSummary(id, row.graceMillis, address)
