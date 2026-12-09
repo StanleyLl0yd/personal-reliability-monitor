@@ -1,8 +1,8 @@
 # Agent instructions
 
-Read PRODUCT.md, ARCHITECTURE.md, SECURITY.md, PRIVACY.md, EVIDENCE_MODEL.md, RELIABILITY_MATRIX.md, PERFORMANCE.md, TESTING.md, RELEASE_CRITERIA.md, ROADMAP.md, BRAND.md, DESIGN.md, LICENSING.md, MONETIZATION.md and CHECKPOINT.md before work. Approved decisions in docs/adr are binding; pending proposals are not approvals.
+Read PRODUCT.md, FEATURES.md, USER_SCENARIOS.md, ARCHITECTURE.md, SECURITY.md, PRIVACY.md, EVIDENCE_MODEL.md, RELIABILITY_MATRIX.md, PERFORMANCE.md, TESTING.md, RELEASE_CRITERIA.md, ROADMAP.md, BRAND.md, DESIGN.md, LICENSING.md, MONETIZATION.md and CHECKPOINT.md before work. Approved decisions in docs/adr are binding; pending proposals are not approvals.
 
-Current scope: preserve the approved foundation while product definition continues. Do not start implementation or publish releases before the owner authorizes that stage. Do not decide pending brand production details, pricing, exact Free/Pro split, end-user and contribution terms, final scope or application identifier on the owner's behalf.
+Current scope: preserve the approved foundation while product definition continues. Do not start implementation or publish releases before the owner authorizes that stage. Do not decide pending brand production details, pricing, numerical Free/Pro limits, end-user and contribution terms, milestone sequencing or application identifier on the owner's behalf.
 
 Prefer usable, secure, evidence-backed functionality, simple architecture and measured improvements over speculation. Reuse existing verified evidence; do not repeat unchanged work. Continue from the repository checkpoint across environments. Keep comments minimal, necessary and in English. Use focused changes, relevant tests and protected PR integration. Never bypass repository rules or fabricate approvals, results or device evidence.
 
@@ -26,4 +26,8 @@ The original U-Signal with the central rising peak and descending trough is the 
 
 ## Licensing and monetization policy
 
-Preserve LICENSE verbatim, NOTICE, LICENSING.md and reserved brand rights. Describe the repository as source available, not open source. Respect third-party licenses and do not accept contributions requiring unresolved rights. Follow MONETIZATION.md: useful Free, one-time optional Pro, no ads, subscriptions, tracking, mandatory accounts or backend; never paywall integrity, privacy, security, coverage transparency or basic user-data rights. Isolate billing adapters and local entitlements from diagnostic logic. Do not decide prices, final feature tiers, commercial licensing terms or payment activation without authorization. Never weaken evidence or security guarantees to enforce payment.
+Preserve LICENSE verbatim, NOTICE, LICENSING.md and reserved brand rights. Describe the repository as source available, not open source. Respect third-party licenses and do not accept contributions requiring unresolved rights. Follow MONETIZATION.md: useful Free, one-time optional Pro, no ads, subscriptions, tracking, mandatory accounts or backend; never paywall integrity, privacy, security, coverage transparency or basic user-data rights. Isolate billing adapters and local entitlements from diagnostic logic. Do not change the approved feature tiers or decide prices, numerical limits, commercial licensing terms or payment activation without authorization. Never weaken evidence or security guarantees to enforce payment.
+
+## Product scope
+
+Follow FEATURES.md and USER_SCENARIOS.md as the approved functional scope and acceptance journeys. Preserve all 14 subsystems, contract types, evidence boundaries and Free/Pro allocation; do not invent additional product commitments, change tier boundaries or reopen settled decisions without owner approval. Sequence delivery through the forthcoming approved milestone roadmap. Keep both UI modes and all monitoring intensities available in Free; never paywall basic recovery verification or diagnostic truth. Update RELIABILITY_MATRIX.md only from actual capability evidence. Do not start implementation until authorized.

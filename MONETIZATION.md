@@ -8,16 +8,11 @@ Uptivue Free must be a useful standalone product, not a crippled demo. Pro adds 
 
 Never paywall security fixes, privacy controls, truthful diagnostic results, visibility of observation gaps, basic access to/export/deletion of the user's own data, or safe resource management. Do not deliberately degrade existing observations or erase history to coerce a purchase. Basic export remains available; enhanced formatted reports may be a Pro convenience. A paid feature must add actual value rather than conceal uncertainty or make core functionality less reliable.
 
-## Preliminary product split (not finalized)
+## Approved Free / Pro allocation
 
-| Free | Potential Pro additions |
-| --- | --- |
-| Core monitoring, basic network and notification observation | Advanced diagnostic sessions and automation |
-| Basic reliability contracts, event history and incident detection | More advanced contracts and extended retention within explicit quotas |
-| Coverage transparency and basic analysis | Deeper statistics, correlation and regression testing |
-| User-data access, basic export and deletion | Enhanced reports and additional widgets |
+The complete qualitative allocation is authoritative in [FEATURES.md](FEATURES.md#free--pro-allocation). Free includes all core observation subsystems, basic contracts/baselines, anomaly and incident detection, diagnostic explanations, Simple and Expert modes, Eco/Balanced/Enhanced, basic sessions/widgets and JSON/CSV export plus data access/deletion. Pro adds complex composite contracts, advanced dependency graphs, analytics and investigation tools, dedicated Personal Regression Testing, extended history, configurable diagnostic scenarios, advanced automation, professional HTML reports and additional widgets.
 
-All capability claims are subject to product scope, Android constraints and validation. No exact feature limits or prices are approved. Earlier illustrative prices were hypotheses only, not commitments.
+Basic recovery verification remains Free. Do not equate Expert or Enhanced with Pro. All capabilities remain subject to Android constraints and validation; numerical limits, retention sizing and prices are not approved. Earlier illustrative prices were hypotheses only.
 
 ## Channels
 
@@ -34,4 +29,4 @@ Keep a platform-neutral entitlement interface separate from diagnostic logic, wi
 
 Client-only billing in a source-available app is not absolute anti-tamper protection. Do not introduce a mandatory backend to address that limitation. If current store requirements cannot be satisfied with this design, record the blocker and defer that channel's paid feature rather than silently weaken security or violate policy. Optional paid or external infrastructure requires a separate owner decision.
 
-Before enabling payments, verify store policies and SDK compatibility, merchant access, regional availability, purchase/restore/acknowledgment requirements, pending/cancelled/duplicate purchases, refunds/revocations, offline operation, store-unavailable behavior, privacy disclosures and Free fallback. Verify licensing and signing separately. Pricing, exact Free/Pro split, store merchant status, user terms, tax and consumer-law handling remain pending. No billing SDK, Pro feature, price or live transaction is authorized merely by this document.
+Before enabling payments, verify store policies and SDK compatibility, merchant access, regional availability, purchase/restore/acknowledgment requirements, pending/cancelled/duplicate purchases, refunds/revocations, offline operation, store-unavailable behavior, privacy disclosures and Free fallback. Verify licensing and signing separately. Pricing, numerical Free/Pro limits, store merchant status, user terms, tax and consumer-law handling remain pending. No billing SDK implementation, price or live transaction is authorized merely by this document.
