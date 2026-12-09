@@ -9,16 +9,16 @@ Current milestone: **M0 — Product Definition (in progress)**. The roadmap is t
 | Milestone | Target | Indicative version | Status |
 | --- | --- | --- | --- |
 | M0 | Product Definition | — | Active |
-| M1 | Engineering Foundation | 0.1.0-alpha | Pending |
-| M2 | First Usable Product | 0.2.0-alpha | Pending |
-| M3 | Core Reliability Platform | 0.3.0-alpha | Pending |
-| M4 | Intelligent Diagnostics | 0.4.0-alpha | Pending |
-| M5 | Complete Free Edition | 0.5.0-beta | Pending |
-| M6 | Complete Pro Edition | 0.6.0-beta | Pending |
-| M7 | Release Candidate & Validation | 1.0.0-rc.1 | Pending |
+| M1 | Engineering Foundation | 0.1.0 | Pending |
+| M2 | First Usable Product | 0.2.0 | Pending |
+| M3 | Core Reliability Platform | 0.3.0 | Pending |
+| M4 | Intelligent Diagnostics | 0.4.0 | Pending |
+| M5 | Complete Free Edition | 0.5.0 | Pending |
+| M6 | Complete Pro Edition | 0.6.0 | Pending |
+| M7 | Release Candidate & Validation | 0.7.0 | Pending |
 | M8 | Stable Release & Maintenance | 1.0.0 | Pending |
 
-Versions are indicative internal delivery markers, not commitments to public releases. Semantic Versioning and monotonically increasing Android versionCode for published builds. Track actual completed scope and evidence, not merely version numbers.
+Versions are indicative internal delivery markers, not commitments to public releases. Numeric-only versioning following semantic MAJOR.MINOR.PATCH increments. Use only numeric MAJOR.MINOR.PATCH product versions, with three nonnegative integer components and no leading zeros except zero itself (for example 0.1.0 or 1.0.0). No alphabetic prefixes or suffixes, prerelease identifiers, build metadata or other qualifiers in versionName, release versions, Git release tags or artifact version identifiers. Keep readiness, testing stage and release-channel labels separate from the version number. Android versionCode must increase monotonically for published builds. Apply this policy to project versions, not third-party dependency identifiers or internal milestone labels. Reserve 1.0.0 for the first stable release; M7 candidate validation uses 0.7.0 or subsequent numeric revisions, not a suffix on 1.0.0. Track actual completed scope and evidence, not merely version numbers.
 
 ## M0 — Product Definition
 
