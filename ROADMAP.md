@@ -2,14 +2,14 @@
 
 Approved development strategy: Product-First, Expectation-Driven, Evidence-Based, Resource-Efficient, Security-by-Design, Autonomous, Release-Oriented Development.
 
-Current milestone: **M0 — Product Definition (in progress)**. The roadmap is the delivery sequence for the complete approved scope in FEATURES.md and USER_SCENARIOS.md. All implementation milestones are pending. This document does not itself authorize implementation, release publication or payment activation.
+Current milestone: **M1 — Engineering Foundation (in progress)**. The roadmap is the delivery sequence for the complete approved scope in FEATURES.md and USER_SCENARIOS.md. M1 implementation is authorized and active; all subsequent milestones remain pending. This document does not itself authorize implementation, release publication or payment activation.
 
 ## Milestone overview
 
 | Milestone | Target | Indicative version | Status |
 | --- | --- | --- | --- |
-| M0 | Product Definition | — | Active |
-| M1 | Engineering Foundation | 0.1.0 | Pending |
+| M0 | Product Definition | — | Complete |
+| M1 | Engineering Foundation | 0.1.0 | Active |
 | M2 | First Usable Product | 0.2.0 | Pending |
 | M3 | Core Reliability Platform | 0.3.0 | Pending |
 | M4 | Intelligent Diagnostics | 0.4.0 | Pending |
@@ -28,9 +28,9 @@ Approved application identity: application ID and namespace com.sl.uptivue (ADR-
 
 Approved signing strategy: Unified Signing Identity using the owner's existing release key, subject to verifying its suitability and actual signing identity in each channel (ADR-0007). Release-only delivery: no debug application packages; use the Password Generator signing-workflow pattern with project-specific verification (ADR-0007). No new main key required merely for Uptivue. Configure protected signing before first owner-device build; store setup remains pending channel preparation.
 
-Remaining: explicit implementation authorization. Final positioning as needed is not a bootstrap blocker. Pricing, numerical limits, payment eligibility, contribution terms and user-facing legal terms are not prerequisites for starting implementation; resolve them before the applicable feature activation or distribution. Verify actual stable toolchain and device access at M1. Prepare protected release signing early enough for the first owner-device installation; continue independent work if credentials are not yet provisioned. Production brand assets require implementation and validation within the approved identity.
+Owner authorized implementation of M1–M8 on 2026-12-09. Remaining non-bootstrap decisions: Final positioning as needed is not a bootstrap blocker. Pricing, numerical limits, payment eligibility, contribution terms and user-facing legal terms are not prerequisites for starting implementation; resolve them before the applicable feature activation or distribution. Verify actual stable toolchain and device access at M1. Prepare protected release signing early enough for the first owner-device installation; continue independent work if credentials are not yet provisioned. Production brand assets require implementation and validation within the approved identity.
 
-Exit: remaining mandatory bootstrap decisions accepted; implementation authorized. Do not equate approval of planning with permission to implement or release.
+Exit met: mandatory bootstrap decisions accepted; implementation authorized on 2026-12-09. Do not equate approval of planning with permission to implement or release.
 
 ## M1 — Engineering Foundation
 
