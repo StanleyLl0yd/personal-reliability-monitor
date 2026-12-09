@@ -45,12 +45,12 @@ The approved engineering direction is Android 13 and later, Kotlin, Jetpack Comp
 
 ## Where things stand
 
-Uptivue is still in the design phase. The engineering foundation is agreed, but implementation has not started. There are no installable builds or verified diagnostic capabilities yet.
+Uptivue is still in the design phase. The engineering foundation, feature scope and development roadmap are agreed, but implementation has not started. There are no installable builds or verified diagnostic capabilities yet.
 
 Curious about the details?
 
 - [Product direction](PRODUCT.md) · [Features](FEATURES.md) · [User journeys](USER_SCENARIOS.md)
-- [Roadmap](ROADMAP.md) · [Design](DESIGN.md)
+- [Roadmap](ROADMAP.md) · [Development strategy](DEVELOPMENT.md) · [Design](DESIGN.md)
 - [Architecture](ARCHITECTURE.md) · [Evidence model](EVIDENCE_MODEL.md) · [Reliability capabilities](RELIABILITY_MATRIX.md)
 - [Security](SECURITY.md) · [Privacy](PRIVACY.md) · [Performance](PERFORMANCE.md)
 - [Testing](TESTING.md) · [Compatibility](COMPATIBILITY_MATRIX.md) · [Release criteria](RELEASE_CRITERIA.md)

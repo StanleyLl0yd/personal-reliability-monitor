@@ -1,13 +1,106 @@
-# Roadmap — approved foundation checkpoint
+# Roadmap
 
-Current phase: product definition, before implementation. This is a progress register, not a finalized milestone roadmap.
+Approved development strategy: Product-First, Expectation-Driven, Evidence-Based, Resource-Efficient, Security-by-Design, Autonomous, Release-Oriented Development.
 
-Completed/approved: concept and engineering foundation; Kotlin/Compose architecture, monitoring, evidence/analytics, privacy/security/resource policy, modern Android build/distribution, CI/CD and testing/release requirements; brand name Uptivue; visual identity direction, palette, typography, design-system principles and localized slogans; bilingual README with working brand banners; repository renamed and protected; PolyForm Noncommercial 1.0.0 source-available licensing, reserved brand rights and ethical Free/one-time Pro business model; approved functional scope, qualitative Free/Pro allocation and user acceptance scenarios (FEATURES.md, USER_SCENARIOS.md).
+Current milestone: **M0 — Product Definition (in progress)**. The roadmap is the delivery sequence for the complete approved scope in FEATURES.md and USER_SCENARIOS.md. All implementation milestones are pending. This document does not itself authorize implementation, release publication or payment activation.
 
-Pending owner decisions: final commercial positioning, MVP sequencing, milestone roadmap and autonomous development strategy. Numerical Free/Pro limits remain pending. Pricing, merchant eligibility, user terms and contribution arrangements remain pending. Application ID and signing model not finalized.
+## Milestone overview
 
-Brand production deliverables and validation remain outstanding (final wordmark, logo variants, adaptive/themed icon, widget/notification assets, export and store materials, accessibility and small-size testing). See BRAND.md and DESIGN.md.
+| Milestone | Target | Indicative version | Status |
+| --- | --- | --- | --- |
+| M0 | Product Definition | — | Active |
+| M1 | Engineering Foundation | 0.1.0-alpha | Pending |
+| M2 | First Usable Product | 0.2.0-alpha | Pending |
+| M3 | Core Reliability Platform | 0.3.0-alpha | Pending |
+| M4 | Intelligent Diagnostics | 0.4.0-alpha | Pending |
+| M5 | Complete Free Edition | 0.5.0-beta | Pending |
+| M6 | Complete Pro Edition | 0.6.0-beta | Pending |
+| M7 | Release Candidate & Validation | 1.0.0-rc.1 | Pending |
+| M8 | Stable Release & Maintenance | 1.0.0 | Pending |
 
-After milestone and implementation authorization: verify stable SDK/toolchain, establish compatible build/CI, configure required checks, implement approved scope incrementally, validate with ground truth and physical devices, audit, remediate and integrate through protected PRs, publish only when authorized and gates satisfied. This sequencing is a planning placeholder, not authorization to begin implementation or release.
+Versions are indicative internal delivery markers, not commitments to public releases. Semantic Versioning and monotonically increasing Android versionCode for published builds. Track actual completed scope and evidence, not merely version numbers.
 
-Preserve prior evidence, avoid redundant checks and maintain CHECKPOINT.md. Do not add speculative features or treat pending choices as accepted.
+## M0 — Product Definition
+
+Completed: product concept and approved engineering foundation; Kotlin/Compose architecture, monitoring, evidence/analytics, privacy/security/resource policy, modern Android build/distribution, CI/CD and testing/release requirements; brand identity and canonical U-Signal; bilingual README; protected repository; source-available license and reserved brand rights; ethical Free/one-time Pro business model; complete qualitative feature allocation and user acceptance scenarios. Roadmap and development strategy now recorded.
+
+Remaining: owner confirmation of application ID/namespace (proposed com.sl.uptivue), signing identity and key strategy, final positioning as needed, and explicit implementation authorization. Pricing, numerical limits, payment eligibility, contribution terms and user-facing legal terms are not prerequisites for starting implementation; resolve them before the applicable feature activation or distribution. Verify actual stable toolchain and device access at M1. Production brand assets require implementation and validation within the approved identity.
+
+Exit: remaining mandatory bootstrap decisions accepted; implementation authorized. Do not equate approval of planning with permission to implement or release.
+
+## M1 — Engineering Foundation
+
+- Verify stable SDK 37, compatible Gradle/AGP/Kotlin and JDK 21; keep minSdk 33 and target/compileSdk 37, no preview toolchain or silent fallback. Document any blocker.
+- Bootstrap a minimal installable app using the approved Kotlin-first stack, Compose/Material 3, Hilt/KSP, Room, Proto DataStore and independent analytical core; choose practical module boundaries.
+- Establish design tokens, light/dark/system themes, five-destination navigation, natural EN/RU localization, canonical U-Signal adaptive/themed icon; no fake diagnostic data presented as real.
+- Implement minimal typed local evidence persistence, provenance, coverage representation and basic history display. Test schema/migration and failure behavior.
+- Establish reproducible build controls, dependency verification, pinned actions, CI tests and static analysis on GitHub Actions; configure required checks after successful runs. Preserve least privilege, protected integration and independent security review.
+
+Exit: reproducible build path established; app builds, installs, launches and stores/displays clearly labeled test observations; relevant tests pass; actual protected PR/CI integration verified. Record environment and evidence. No claim of full diagnostic readiness.
+
+## M2 — First Usable Product
+
+Deliver a thin end-to-end network-reliability workflow before widening architecture: onboarding and explicit endpoint selection; passive network state and own bounded availability check; typed evidence and local flight recorder; basic availability contract and grace window; monitoring integrity; dashboard, incident explanation and manual retest/recovery. Prioritize F01–F04, F07 and F10 baseline workflow; U01, U04–U06 and U09 applicable slices.
+
+Use a controlled endpoint/test environment with known success, failure and missing coverage; distinguish no connection, unsupported or unobserved checks, endpoint failure and recovery. No arbitrary app-traffic claim or automatic VPN bypass.
+
+Exit: user independently configures an expectation, observes a real controlled failure, inspects supporting evidence and verifies recovery. Test negative and unknown cases; persist results, explain limitations and verify on appropriate actual device(s). Start applicable stability/resource evidence as soon as the workflow is stable.
+
+## M3 — Core Reliability Platform
+
+- Extend Notification Reliability (F05), Background Reliability (F06), Network Reliability (F07) and System Change Monitor (F08) using only approved platform capabilities and consent.
+- Complete core DNS/TCP/TLS/HTTP stage outcomes, IPv4/IPv6 support, connection transitions, own scheduling probes, accessible notification and system/package/power changes.
+- Complete shared recorder, coverage, lifecycle, permission/freshness/gap/recovery handling and baseline dashboard/history.
+- Implement the basic contract types and applicability semantics in FEATURES.md; advanced compositions/dependency graphs and dedicated regression workflows remain M6. Cover missed/late/on-time/unknown outcomes, clock/reboot, duplicate/out-of-order and permission cases.
+- Implement adaptive hybrid monitoring and governor: Eco/Balanced/Enhanced, bounded resources, safe scheduling and truthful degradation.
+
+Exit: common evidence pipeline supports the approved core sources and basic expectations; controlled ground truth verifies observable outcomes, negative cases and recovery. Maintain RELIABILITY_MATRIX.md per capability and expand physical compatibility and resource measurements. Applicable U02–U04, U06–U07, U12 and U16 exercised.
+
+## M4 — Intelligent Diagnostics
+
+Implement personal contextual baselines, robust incremental statistics, negative-event detection, anomaly/change detection, baseline protection, minimum samples, false-positive control and explainable incident grouping/correlation. Record supporting and conflicting evidence, context, hypotheses, recommendations and recovery checks (F09/F10 and related F02/F04).
+
+Measure diagnostic benefit against simple threshold rules with controlled positive/negative cases, comparable conditions and ground truth. Report accuracy, latency, coverage and unknowns with denominators; do not infer causation or fabricate an accuracy threshold. Version and replay derived analysis where supported.
+
+Exit: meaningful measured diagnostic value, reproducible explanations and honest uncertainty; no unsupported causal claims or false healthy results. Applicable U05, U08 and U09 verified. Improve only where evidence shows need.
+
+## M5 — Complete Free Edition
+
+Complete all 18 shared Free capabilities specified in FEATURES.md, including the end-to-end dashboard, templates/editor, timeline search/filter/bookmarks, basic diagnostic sessions, basic widgets and alerts, data access/deletion, JSON/CSV export, Simple/Expert and all three monitoring intensities. Complete onboarding, settings, accessibility, natural EN/RU, meaningful empty/error/unknown states and app/icon assets within approved brand rules.
+
+Exit: complete Free product independently useful without a store account, billing SDK, GMS or mandatory backend; applicable U01–U13 and U16 work end to end. Verify retention, recovery, resource safety, privacy and data controls. No Free dependency on Pro completion. A staged Free preview is possible only with explicit release authorization and applicable gates; disclose pending capabilities and do not call it the complete stable product.
+
+## M6 — Complete Pro Edition
+
+Complete all 10 additional Pro capabilities from FEATURES.md: composite contracts, advanced dependency graphs, deeper statistics and incident investigation, dedicated Personal Regression Testing, extended history within quotas, custom diagnostic scenarios, advanced automation, HTML reports and additional widgets. Preserve all Free functionality and diagnostic semantics.
+
+Implement isolated channel-specific billing adapters and local entitlement management in accordance with MONETIZATION.md; verify supported store policy, SDK, eligibility, completed/pending/cancelled transactions, restore, acknowledgement, refund/revocation reconciliation, offline behavior and Free fallback. Keep standalone Free independent of billing dependencies. No live purchase activation before authorization.
+
+Exit: Pro functionality demonstrates actual benefit and tested integration; applicable U14–U15 verified with real evidence as required. If merchant eligibility or channel infrastructure blocks paid activation, continue independent Pro development/testing and record outstanding payment acceptance. Do not mark the blocked paid channel ready or waive its gates. An authorized compliant Free release may proceed separately; incomplete Pro is not full product maturity.
+
+## M7 — Release Candidate & Validation
+
+Close approved scope and release blockers. Apply TESTING.md, PERFORMANCE.md, COMPATIBILITY_MATRIX.md, SECURITY.md, PRIVACY.md, RELEASE_CRITERIA.md and all other mandatory policies in full.
+
+- Functional acceptance: applicable U01–U16, all advertised capability ground truth, negative controls, coverage, fault injection, migration and recovery.
+- Compatibility: emulator and physical evidence for APIs 33–37; risk-oriented OEM matrix, ARM64/x86-64, 4 KB/16 KB compatibility including transitive native libraries and AAB-derived APKs; GMS independence.
+- Physical performance and energy: defined representative workloads, baseline/control, measured variability and applicable resource budgets.
+- Stability: 1h/24h/72h/7d/30d evidence; 30-day stability evidence mandatory before first stable release. Begin long-running testing as early as useful in M2–M6; reuse only demonstrably applicable evidence for the actual candidate, retest affected behavior after changes.
+- Full repository-wide audit and full security audit; privacy, dependencies/licenses, performance/architecture and release audits as required. Remediate all blockers; independent security review for security-affecting changes; no self-approval.
+- Production branding, UX, accessibility, localized texts, privacy disclosures, user terms, signing identity, store materials and compliant distribution. Signed AAB primary, APK secondary; mapping, SHA-256, SBOM, attestations/provenance, signature and certificate verification.
+
+Exit: all mandatory applicable gates satisfied with commit/artifact-linked evidence, findings closed and protected integration/post-merge verification complete. Actual physical-device, independent review, signing and store-access blockers cannot be replaced with emulation or assertions. Candidate status is not authorization to publish.
+
+## M8 — Stable Release & Maintenance
+
+After owner-authorized publication and full applicable acceptance, deliver stable releases: RuStore first, Google Play second, GitHub Releases additional standalone Free (no billing SDK). Actual channel eligibility and approval determine availability; no promised simultaneous launch or transfer of purchases between stores. Huawei/AppGallery and F-Droid remain conditional.
+
+Verify published artifacts/signatures, versioning, store listing, release notes, available update path and evidence. Record actual publication state, separate channel blockers and unresolved work. A staged compliant Free release does not close the approved full scope if Pro or other mandatory requirements remain outstanding.
+
+Exit: intended Free and Pro product scope completed, all mandatory acceptance requirements met and authorized stable distribution delivered; transition to maintenance instead of inventing new milestones. Maintain security updates, bug fixes, Android compatibility and evidence-based improvements. New product scope needs owner approval.
+
+## Priorities and execution
+
+Development priorities (distinct from the internal resource governor): P0 safety/privacy/evidence integrity and blocking defects; P1 end-to-end core user workflows; P2 diagnostic coverage and accuracy; P3 resource efficiency, usability and visual maturity; P4 optimization and maintenance. Never postpone a mandatory safety or release gate because of a priority label.
+
+Follow DEVELOPMENT.md, AGENTS.md and CHECKPOINT.md. Milestone status changes require verified exit evidence; work may proceed on independent tasks while blockers remain. Maintain traceability to F01–F14, all 28 Free/Pro allocation rows and U01–U16. Do not reclassify pending work as done, expand scope speculatively or reopen verified work without demonstrated need.
