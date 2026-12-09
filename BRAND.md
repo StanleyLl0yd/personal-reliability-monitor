@@ -48,3 +48,7 @@ Use idiomatic localization, not a literal translation. Place the corresponding b
 The banners use the approved palette and slogan with the canonical U-Signal mark and a system-font wordmark. They are repository-local, self-contained SVGs. A custom final wordmark, logo lockups, light/dark/monochrome variants, adaptive launcher and themed icons, notification and widget icon assets, raster exports, GitHub social preview and RuStore/Google Play assets remain production deliverables. Validate contrast, legibility, icon masks, localization and originality before final asset acceptance. Validation must not be used as permission to alter the canonical mark. Do not imply those assets are finished or change the approved direction without owner approval.
 
 Preliminary name search is not legal trademark clearance or confirmed domain availability. No domain purchase authorized. Application ID and detailed commercial positioning remain pending.
+
+## Reserved brand rights
+
+The Uptivue name, canonical U-Signal, original logo artwork, localized banners and designated branding materials are reserved to the extent protected by applicable law. Source licensing does not grant brand-use rights or official affiliation. See [LICENSING.md](LICENSING.md) and [assets/brand/RIGHTS.md](assets/brand/RIGHTS.md). No trademark registration is asserted. Keep the approved mark unchanged in official materials.

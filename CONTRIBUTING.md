@@ -2,7 +2,7 @@
 
 The project is in definition stage. Read AGENTS.md and approved project documentation. Submit focused PRs targeting main; squash only, no bypass. Keep comments minimal and in English. Preserve privacy, security, evidence integrity and compatibility requirements. Record rationale and test evidence. Do not invent capabilities, approvals or test results.
 
-Once CI exists, all required checks must pass. Security-affecting changes need independent security review; verify actual main after merge. Report security issues privately as described in SECURITY.md. Licensing and external contribution terms remain undecided; do not assume public visibility grants license rights.
+Once CI exists, all required checks must pass. Security-affecting changes need independent security review; verify actual main after merge. Report security issues privately as described in SECURITY.md. Read LICENSE, NOTICE and LICENSING.md. The project is source available under PolyForm Noncommercial 1.0.0, with reserved brand assets and separate third-party terms. Submit only material you have the right to contribute. External contribution terms and additional commercial-licensing rights remain to be agreed; do not assume a contribution transfers ownership or grants commercial relicensing rights. Defer acceptance where those rights remain unresolved.
 
 ## Public documentation
 

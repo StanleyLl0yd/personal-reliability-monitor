@@ -11,6 +11,9 @@
 [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)](DESIGN.md)
 [![Локальная обработка](https://img.shields.io/badge/Privacy-local--first-287D74)](PRIVACY.md)
 [![Проектирование](https://img.shields.io/badge/Status-in%20planning-E0A336)](ROADMAP.md)
+[![Исходный код доступен](https://img.shields.io/badge/Source-available-2856B8)](LICENSING.md)
+[![Лицензия PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-64748B)](LICENSE)
+[![Модель: без рекламы и подписок](https://img.shields.io/badge/Model-Free%20%2B%20Pro-087F76)](MONETIZATION.md)
 
 **Смартфон работает. А вот насколько надёжно — другой вопрос.**
 
@@ -53,4 +56,8 @@ Uptivue проектируется с расчётом на локальную �
 - [Участие в проекте](CONTRIBUTING.md) · [Правила для агентов](AGENTS.md) · [Бренд](BRAND.md) · [Состояние проекта](CHECKPOINT.md)
 - [Утверждённые инженерные решения](docs/adr/0001-engineering-foundation.md)
 
-Лицензия и модель монетизации ещё обсуждаются. Публичный доступ к репозиторию сам по себе не означает наличия открытой лицензии.
+## Бесплатная основа, Pro — по желанию
+
+Базовая версия задумана полноценной и полезной сама по себе. За дополнительные инструменты можно будет заплатить один раз. Никаких рекламных пауз, подписок и слежки. Доплачивать за честную диагностику или доступ к собственным данным не придётся.
+
+Исходный код доступен по лицензии [PolyForm Noncommercial 1.0.0](LICENSE), а [права на фирменный стиль](LICENSING.md) оговорены отдельно. Это source available, а не open source: коммерческое использование за пределами условий лицензии требует разрешения. [Модель Free и Pro](MONETIZATION.md) утверждена, но цены, точный состав версий и доступность покупок ещё предстоит определить.
