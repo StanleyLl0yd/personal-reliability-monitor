@@ -8,7 +8,9 @@ plugins {
 
 android {
     namespace = "com.sl.uptivue"
-    compileSdk = 37
+    compileSdk {
+        version = release(37)
+    }
     defaultConfig {
         applicationId = "com.sl.uptivue"
         minSdk = 33

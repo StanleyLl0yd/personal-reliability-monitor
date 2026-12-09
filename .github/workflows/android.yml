@@ -46,7 +46,7 @@ jobs:
           keytool -genkeypair -keystore "$RUNNER_TEMP/ci-only.p12" -storetype PKCS12 -storepass ci-only -keypass ci-only -alias ci -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Uptivue CI only"
           echo "UPTIVUE_CI_KEYSTORE=$RUNNER_TEMP/ci-only.p12" >> "$GITHUB_ENV"
       - name: Release configuration tests and packaging
-        run: ./gradlew --no-daemon --write-locks --write-verification-metadata sha256 :core:test :app:testReleaseUnitTest :app:lintRelease :app:bundleRelease :app:assembleRelease :app:assembleReleaseAndroidTest
+        run: ./gradlew --no-daemon --write-locks --write-verification-metadata sha256 :core:test :app:testReleaseUnitTest :app:lintRelease :app:bundleRelease :app:assembleRelease :app:assembleReleaseAndroidTest --stacktrace
       - name: Expose bootstrap dependency metadata for review
         run: |
           echo BEGIN_VERIFICATION_METADATA
