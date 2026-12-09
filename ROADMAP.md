@@ -26,7 +26,9 @@ Completed: product concept and approved engineering foundation; Kotlin/Compose a
 
 Approved application identity: application ID and namespace com.sl.uptivue (ADR-0006).
 
-Remaining: signing identity and key strategy, final positioning as needed, and explicit implementation authorization. Pricing, numerical limits, payment eligibility, contribution terms and user-facing legal terms are not prerequisites for starting implementation; resolve them before the applicable feature activation or distribution. Verify actual stable toolchain and device access at M1. Production brand assets require implementation and validation within the approved identity.
+Approved signing strategy: Unified Signing Identity using the owner's existing release key, subject to verifying its suitability and actual signing identity in each channel (ADR-0007). Separate ordinary debug signing; no new main key required merely for Uptivue. Actual key provisioning and store setup remain pending release preparation.
+
+Remaining: explicit implementation authorization. Final positioning as needed is not a bootstrap blocker. Pricing, numerical limits, payment eligibility, contribution terms and user-facing legal terms are not prerequisites for starting implementation; resolve them before the applicable feature activation or distribution. Verify actual stable toolchain and device access at M1. Production brand assets require implementation and validation within the approved identity.
 
 Exit: remaining mandatory bootstrap decisions accepted; implementation authorized. Do not equate approval of planning with permission to implement or release.
 
