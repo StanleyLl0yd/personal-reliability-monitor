@@ -31,3 +31,7 @@ Run 48389961195 failed resolving the explicit Kotlin Gradle plugin module 2.2.10
 ## Fourth build attempt
 
 [Run 48390757497](https://github.com/StanleyLl0yd/uptivue/actions/runs/48390757497) at 9390137e4e6726106eebd0e106ce542ffb0ec601 resolved Kotlin 2.4.20 and progressed to :app:hiltJavaCompileRelease, which failed because Hilt 2.59.2 supports metadata up to 2.3.0. Hilt 2.60 adds support for Kotlin 2.4 metadata; 2.60.1 fixes subsequent regressions. Pin 2.60.1 (https://github.com/google/dagger/releases/tag/dagger-2.60.1). Successful complete build and tests still pending.
+
+## Protected signing preparation
+
+Added a local/CI runner helper implementing ADR-0007 with a temporary private directory, Java-properties escaping, certificate SHA-256 verification before build, removal of signing inputs from child environment, mutually exclusive CI and permanent signing modes, and cleanup when the build returns or fails. This is preparation only: no permanent key material, protected environment configuration, actual signature, owner-device build, or publication verified. Mock-based tests are included, and require execution. Production signing workflow activation remains blocked on independent review, verified main, protected environment and actual owner-provisioned signing identity.
