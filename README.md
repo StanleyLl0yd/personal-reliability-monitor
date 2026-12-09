@@ -11,6 +11,9 @@
 [![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)](DESIGN.md)
 [![Local-first](https://img.shields.io/badge/Privacy-local--first-287D74)](PRIVACY.md)
 [![Project status](https://img.shields.io/badge/Status-in%20planning-E0A336)](ROADMAP.md)
+[![Source available](https://img.shields.io/badge/Source-available-2856B8)](LICENSING.md)
+[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm%20Noncommercial%201.0.0-64748B)](LICENSE)
+[![Monetization: no ads or subscriptions](https://img.shields.io/badge/Model-Free%20%2B%20Pro-087F76)](MONETIZATION.md)
 
 **When your phone lets you down, wouldn't it be nice to know why?**
 
@@ -53,4 +56,8 @@ Curious about the details?
 - [Contributing](CONTRIBUTING.md) · [Agent instructions](AGENTS.md) · [Brand](BRAND.md) · [Project checkpoint](CHECKPOINT.md)
 - [Engineering decisions](docs/adr/0001-engineering-foundation.md)
 
-The license and commercial model are still being decided. A public repository is not, by itself, an open-source license.
+## Free to start. No monthly bill.
+
+The plan is a useful free edition and an optional Pro upgrade you buy once. No ads, no subscriptions and no tracking. Paying extra should get you more tools, not more honest answers.
+
+The source is available under [PolyForm Noncommercial 1.0.0](LICENSE), with [separate brand rights](LICENSING.md). It isn't an open-source license. Commercial use outside its terms requires permission. The [Free/Pro model](MONETIZATION.md) is agreed; pricing, the exact feature split and availability are still to be worked out.

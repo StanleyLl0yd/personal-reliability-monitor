@@ -2,9 +2,9 @@
 
 Current phase: product definition, before implementation. This is a progress register, not a finalized milestone roadmap.
 
-Completed/approved: concept and engineering foundation; Kotlin/Compose architecture, monitoring, evidence/analytics, privacy/security/resource policy, modern Android build/distribution, CI/CD and testing/release requirements; brand name Uptivue; visual identity direction, palette, typography, design-system principles and localized slogans; bilingual README with working brand banners; repository renamed and protected.
+Completed/approved: concept and engineering foundation; Kotlin/Compose architecture, monitoring, evidence/analytics, privacy/security/resource policy, modern Android build/distribution, CI/CD and testing/release requirements; brand name Uptivue; visual identity direction, palette, typography, design-system principles and localized slogans; bilingual README with working brand banners; repository renamed and protected; PolyForm Noncommercial 1.0.0 source-available licensing, reserved brand rights and ethical Free/one-time Pro business model.
 
-Pending owner decisions: final commercial positioning, license and monetization, definitive feature scope/MVP, milestone roadmap and autonomous development strategy. Application ID and signing model not finalized.
+Pending owner decisions: final commercial positioning, definitive feature scope/MVP (including Free/Pro split), milestone roadmap and autonomous development strategy. Pricing, merchant eligibility, user terms and contribution arrangements remain pending. Application ID and signing model not finalized.
 
 Brand production deliverables and validation remain outstanding (final wordmark, logo variants, adaptive/themed icon, widget/notification assets, export and store materials, accessibility and small-size testing). See BRAND.md and DESIGN.md.
 
