@@ -26,9 +26,9 @@ Completed: product concept and approved engineering foundation; Kotlin/Compose a
 
 Approved application identity: application ID and namespace com.sl.uptivue (ADR-0006).
 
-Approved signing strategy: Unified Signing Identity using the owner's existing release key, subject to verifying its suitability and actual signing identity in each channel (ADR-0007). Separate ordinary debug signing; no new main key required merely for Uptivue. Actual key provisioning and store setup remain pending release preparation.
+Approved signing strategy: Unified Signing Identity using the owner's existing release key, subject to verifying its suitability and actual signing identity in each channel (ADR-0007). Release-only delivery: no debug application packages; use the Password Generator signing-workflow pattern with project-specific verification (ADR-0007). No new main key required merely for Uptivue. Configure protected signing before first owner-device build; store setup remains pending channel preparation.
 
-Remaining: explicit implementation authorization. Final positioning as needed is not a bootstrap blocker. Pricing, numerical limits, payment eligibility, contribution terms and user-facing legal terms are not prerequisites for starting implementation; resolve them before the applicable feature activation or distribution. Verify actual stable toolchain and device access at M1. Production brand assets require implementation and validation within the approved identity.
+Remaining: explicit implementation authorization. Final positioning as needed is not a bootstrap blocker. Pricing, numerical limits, payment eligibility, contribution terms and user-facing legal terms are not prerequisites for starting implementation; resolve them before the applicable feature activation or distribution. Verify actual stable toolchain and device access at M1. Prepare protected release signing early enough for the first owner-device installation; continue independent work if credentials are not yet provisioned. Production brand assets require implementation and validation within the approved identity.
 
 Exit: remaining mandatory bootstrap decisions accepted; implementation authorized. Do not equate approval of planning with permission to implement or release.
 
@@ -40,7 +40,7 @@ Exit: remaining mandatory bootstrap decisions accepted; implementation authorize
 - Implement minimal typed local evidence persistence, provenance, coverage representation and basic history display. Test schema/migration and failure behavior.
 - Establish reproducible build controls, dependency verification, pinned actions, CI tests and static analysis on GitHub Actions; configure required checks after successful runs. Preserve least privilege, protected integration and independent security review.
 
-Exit: reproducible build path established; app builds, installs, launches and stores/displays clearly labeled test observations; relevant tests pass; actual protected PR/CI integration verified. Record environment and evidence. No claim of full diagnostic readiness.
+Exit: reproducible build path established; app builds, installs, launches and stores/displays clearly labeled test observations using release configuration; actual owner-device acceptance requires the permanent signing identity; relevant tests pass; actual protected PR/CI integration verified. Record environment and evidence. No claim of full diagnostic readiness.
 
 ## M2 — First Usable Product
 
