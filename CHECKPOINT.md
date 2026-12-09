@@ -4,7 +4,7 @@
 
 ## Repository and verified state
 
-StanleyLl0yd/uptivue (ID 1490265088), public, default protected main. Latest verified pre-identity main: 6b6070ca9c6ff80acd92a535861a75fd7e4e1b20 (PR #9 merged; numeric-only version policy). Verify current HEAD, PRs and capabilities before continuing. Ruleset 29126977 active: protected main, no bypass, PR-only squash, deletion/non-fast-forward/linear-history protection, review thread resolution, stale review dismissal. Zero normal approvals and extra approval for unattributed changes; this does not replace independent security review. Required CI checks not yet configured.
+StanleyLl0yd/uptivue (ID 1490265088), public, default protected main. Latest verified pre-signing-decision main: a84f42107b3707d6a46c598555bb5ad031dd383d (PR #10 merged; application identity approved). Verify current HEAD, PRs and capabilities before continuing. Ruleset 29126977 active: protected main, no bypass, PR-only squash, deletion/non-fast-forward/linear-history protection, review thread resolution, stale review dismissal. Zero normal approvals and extra approval for unattributed changes; this does not replace independent security review. Required CI checks not yet configured.
 
 Documentation only; no application source, build, CI workflow, physical tests, validated diagnostics, release or billing integration. All capability rows unverified.
 
@@ -18,7 +18,7 @@ Documentation only; no application source, build, CI workflow, physical tests, v
 
 ## Active blockers and next actions
 
-1. Application ID and namespace com.sl.uptivue are owner-approved (ADR-0006). Close signing identity/key strategy (proposed unified app signing identity and separate Play upload key; channel compatibility not verified). Obtain explicit owner authorization to start implementation.
+1. Application ID and namespace com.sl.uptivue (ADR-0006) and Unified Signing Identity using the owner's existing release key (ADR-0007) are approved. No keys generated or provided, no secrets/store configuration changed; actual certificate and cross-channel compatibility remain unverified. Debug builds use standard automatically managed debug signing. Obtain explicit owner authorization to start implementation; signing setup is not a bootstrap blocker.
 2. After authorization, M1: verify stable SDK/toolchain, establish installable app and CI, evidence store and design foundation; configure mandatory checks after actual successful workflows. Do not assume tool or device access.
 3. Follow M2 network-first end-to-end workflow, then M3–M8. Start physical and long-running evidence as early as applicable. Preserve mandatory 30-day first-stable soak, all supported API physical/emulator coverage, independent security review and full repository/security audits.
 4. Pending but not blocking bootstrap: numerical limits/retention sizing, prices, merchant eligibility, user terms, external contribution arrangements, final positioning as needed. Resolve before applicable activation/release; do not invent decisions or claim approval. Domain/trademark availability not fully verified.

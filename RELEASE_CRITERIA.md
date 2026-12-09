@@ -19,7 +19,7 @@ PR checks: compilation, Android Lint, Detekt, ktlint, unit/property tests, depen
 
 Full repository audit before first stable and major releases. Full security audit before first stable and material threat-model changes. Architecture review on major changes; dependency audit automated and before release; privacy audit before release and data model changes; performance audit before major releases; release audit every public release. Full audit means whole repository, not a diff. Independent security review cannot be replaced by self-review. Preserve all findings and evidence, close blockers before publication.
 
-AAB primary, APK secondary; RuStore first, Google Play second, GitHub Releases additional. Single codebase; isolated adapters/flavors where needed. Huawei AppGallery and F-Droid conditional, not committed. Signing strategy and publication access pending. No release or version is presently authorized by this document.
+AAB primary, APK secondary; RuStore first, Google Play second, GitHub Releases additional. Single codebase; isolated adapters/flavors where needed. Huawei AppGallery and F-Droid conditional, not committed. Unified Signing Identity approved (ADR-0007); actual signing setup, certificate verification and publication access pending. No release or version is presently authorized by this document.
 
 ## Licensing and monetization gates
 
