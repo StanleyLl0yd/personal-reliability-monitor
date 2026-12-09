@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -32,7 +34,7 @@ android {
     require(signingPath == null || releasePropertiesPath == null) { "Conflicting signing configuration" }
     signingConfigs {
         if (releasePropertiesPath != null) {
-            val properties = java.util.Properties().apply {
+            val properties = Properties().apply {
                 file(releasePropertiesPath).inputStream().use { load(it) }
             }
             fun required(name: String): String =
@@ -104,4 +106,5 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.runner)
     androidTestImplementation(libs.uiautomator)
+    androidTestImplementation(libs.errorprone.annotations)
 }
