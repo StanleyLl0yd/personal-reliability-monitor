@@ -16,6 +16,7 @@ android {
     defaultConfig {
         applicationId = "com.sl.uptivue"
         minSdk = 33
+        ndk { abiFilters.addAll(listOf("arm64-v8a", "x86_64")) }
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
