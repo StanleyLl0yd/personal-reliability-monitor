@@ -2,7 +2,7 @@
 
 Read PRODUCT.md, FEATURES.md, USER_SCENARIOS.md, ARCHITECTURE.md, SECURITY.md, PRIVACY.md, EVIDENCE_MODEL.md, RELIABILITY_MATRIX.md, PERFORMANCE.md, TESTING.md, RELEASE_CRITERIA.md, ROADMAP.md, DEVELOPMENT.md, BRAND.md, DESIGN.md, LICENSING.md, MONETIZATION.md and CHECKPOINT.md before work. Approved decisions in docs/adr are binding; pending proposals are not approvals.
 
-Current scope: preserve the approved foundation while product definition continues. Do not start implementation or publish releases before the owner authorizes that stage. Do not decide pending brand production details, pricing, numerical Free/Pro limits, end-user and contribution terms, application identifier or signing strategy on the owner's behalf.
+Current scope: preserve the approved foundation while product definition continues. Do not start implementation or publish releases before the owner authorizes that stage. Do not decide pending brand production details, pricing, numerical Free/Pro limits, end-user and contribution terms or signing strategy on the owner's behalf.
 
 Prefer usable, secure, evidence-backed functionality, simple architecture and measured improvements over speculation. Reuse existing verified evidence; do not repeat unchanged work. Continue from the repository checkpoint across environments. Keep comments minimal, necessary and in English. Use focused changes, relevant tests and protected PR integration. Never bypass repository rules or fabricate approvals, results or device evidence.
 
@@ -39,3 +39,7 @@ Product-First, Expectation-Driven, Evidence-Based, Resource-Efficient, Security-
 ## Product versioning
 
 Use only numeric MAJOR.MINOR.PATCH product versions, with three nonnegative integer components and no leading zeros except zero itself (for example 0.1.0 or 1.0.0). No alphabetic prefixes or suffixes, prerelease identifiers, build metadata or other qualifiers in versionName, release versions, Git release tags or artifact version identifiers. Keep readiness, testing stage and release-channel labels separate from the version number. Android versionCode must increase monotonically for published builds. Apply this policy to project versions, not third-party dependency identifiers or internal milestone labels.
+
+## Android application identity
+
+The owner-approved applicationId and application module namespace are both `com.sl.uptivue` (ADR-0006). Use this identity for official channel builds; keep internal packages and module namespaces consistent with the approved root. Do not change the official identity or add channel-specific applicationId suffixes without explicit owner approval. Signing and release authorization remain separate decisions.
