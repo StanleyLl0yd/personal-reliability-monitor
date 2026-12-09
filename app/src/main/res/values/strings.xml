@@ -28,4 +28,7 @@
     <string name="storage_unavailable">Storage could not be accessed. Results are unknown.</string>
     <string name="no_tests">No test records.</string>
     <string name="point_coverage">One test record; no monitoring coverage.</string>
+    <string name="settings_unavailable">Settings are unavailable. Using the system appearance for now.</string>
+    <string name="settings_save_failed">The appearance setting could not be saved.</string>
+    <string name="retry">Try again</string>
 </resources>

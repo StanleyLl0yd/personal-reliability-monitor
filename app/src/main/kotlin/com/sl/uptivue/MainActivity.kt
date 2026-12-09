@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sl.uptivue.data.ThemePreference
+import com.sl.uptivue.ui.SettingsState
 import com.sl.uptivue.ui.EvidenceViewModel
 import com.sl.uptivue.ui.HistoryState
 import com.sl.uptivue.ui.WriteState
@@ -45,8 +47,10 @@ private enum class Destination(val title: Int, val symbol: String) {
     DIAGNOSTICS(R.string.diagnostics, "⊕"),
 }
 
-private enum class ThemeMode(val title: Int) {
-    SYSTEM(R.string.system_theme), LIGHT(R.string.light_theme), DARK(R.string.dark_theme)
+private fun ThemePreference.title(): Int = when (this) {
+    ThemePreference.SYSTEM -> R.string.system_theme
+    ThemePreference.LIGHT -> R.string.light_theme
+    ThemePreference.DARK -> R.string.dark_theme
 }
 
 private val light = lightColorScheme(
@@ -67,10 +71,13 @@ private val dark = darkColorScheme(
 private fun Uptivue(model: EvidenceViewModel) {
     var destination by rememberSaveable { mutableStateOf(Destination.OVERVIEW) }
     var settings by rememberSaveable { mutableStateOf(false) }
-    var theme by rememberSaveable { mutableStateOf(ThemeMode.SYSTEM) }
+    val settingsState by model.settingsState.collectAsStateWithLifecycle()
+    val settingsSaving by model.settingsSaving.collectAsStateWithLifecycle()
+    val settingsWriteFailed by model.settingsWriteFailed.collectAsStateWithLifecycle()
+    val theme = (settingsState as? SettingsState.Ready)?.theme ?: ThemePreference.SYSTEM
     val history by model.history.collectAsStateWithLifecycle()
     val write by model.writeState.collectAsStateWithLifecycle()
-    val darkTheme = theme == ThemeMode.DARK || (theme == ThemeMode.SYSTEM && isSystemInDarkTheme())
+    val darkTheme = theme == ThemePreference.DARK || (theme == ThemePreference.SYSTEM && isSystemInDarkTheme())
     MaterialTheme(colorScheme = if (darkTheme) dark else light) {
         Scaffold(
             topBar = {
@@ -103,13 +110,24 @@ private fun Uptivue(model: EvidenceViewModel) {
             ) {
                 if (settings) {
                     item { Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleLarge) }
-                    items(ThemeMode.entries) { mode ->
-                        FilterChip(
-                            selected = theme == mode,
-                            onClick = { theme = mode },
-                            label = { Text(stringResource(mode.title)) },
-                        )
+                    when (settingsState) {
+                        SettingsState.Loading -> item { Text(stringResource(R.string.working)) }
+                        SettingsState.Unavailable -> {
+                            item { Text(stringResource(R.string.settings_unavailable)) }
+                            item { OutlinedButton(onClick = model::retrySettings) { Text(stringResource(R.string.retry)) } }
+                        }
+                        is SettingsState.Ready -> {
+                            items(ThemePreference.entries) { mode ->
+                                FilterChip(
+                                    selected = theme == mode,
+                                    enabled = !settingsSaving,
+                                    onClick = { model.setTheme(mode) },
+                                    label = { Text(stringResource(mode.title())) },
+                                )
+                            }
+                        }
                     }
+                    if (settingsWriteFailed) item { Text(stringResource(R.string.settings_save_failed)) }
                 } else {
                     item { Text(stringResource(destination.title), style = MaterialTheme.typography.headlineSmall) }
                     when (destination) {
@@ -142,7 +160,10 @@ private fun Uptivue(model: EvidenceViewModel) {
                             item { Text(stringResource(R.string.test_explanation)) }
                             when (val state = history) {
                                 HistoryState.Loading -> item { Text(stringResource(R.string.working)) }
-                                HistoryState.Unavailable -> item { Text(stringResource(R.string.storage_unavailable)) }
+                                HistoryState.Unavailable -> {
+                                    item { Text(stringResource(R.string.storage_unavailable)) }
+                                    item { OutlinedButton(onClick = model::retryHistory) { Text(stringResource(R.string.retry)) } }
+                                }
                                 is HistoryState.Ready -> {
                                     if (state.rows.isEmpty()) item { Text(stringResource(R.string.no_tests)) }
                                     else {

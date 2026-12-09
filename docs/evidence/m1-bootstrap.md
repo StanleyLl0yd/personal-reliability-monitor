@@ -15,3 +15,9 @@ Remaining M1: successful stable SDK resolution and build; Gradle wrapper and ver
 [Run 48388900603](https://github.com/StanleyLl0yd/uptivue/actions/runs/48388900603), head 3885eceef6369395987368cb277621b0091cea95, failed before compilation: stable-channel SDK manager could not find `platforms;android-37`. Checkout, JDK 21, Android tools and Gradle setup succeeded; build/tests/package checks were skipped. Correct package identifier to `platforms;android-37.0` and retry without SDK downgrade or preview.
 
 Gradle 9.3.1 wrapper files obtained from upstream gradle/gradle v9.3.1. Official distribution and wrapper JAR checksums from https://gradle.org/release-checksums/ are pinned and CI validates the JAR before execution. Wrapper execution is not yet verified.
+
+## Second M1 batch
+
+Run 48389216645, head 3150dd7b99a564e7bb414106d87d951e29f929bc: wrapper SHA-256, stable `platforms;android-37.0` installation and disposable CI key setup succeeded; build status was in progress at last inspection. Do not infer compilation success.
+
+Added persistent Proto DataStore appearance preferences with explicit corruption/unavailable handling; serializer tests; release instrumentation smoke for test recording, process restart, history deletion and unknown coverage; dependency review, CodeQL, Gitleaks and Dependabot configuration; package native ABI/ELF alignment checks. Protobuf Gradle plugin 0.10.1 supports AGP 9 per upstream release notes. The new workflows and tests are unverified until actual runs finish. Bootstrap lock/checksum generation produces review candidates only; remove write flags and enforce committed metadata after review. No production signing secret or physical evidence.

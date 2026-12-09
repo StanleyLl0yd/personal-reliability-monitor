@@ -46,7 +46,20 @@ jobs:
           keytool -genkeypair -keystore "$RUNNER_TEMP/ci-only.p12" -storetype PKCS12 -storepass ci-only -keypass ci-only -alias ci -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Uptivue CI only"
           echo "UPTIVUE_CI_KEYSTORE=$RUNNER_TEMP/ci-only.p12" >> "$GITHUB_ENV"
       - name: Release configuration tests and packaging
-        run: ./gradlew --no-daemon :core:test :app:testReleaseUnitTest :app:lintRelease :app:bundleRelease :app:assembleRelease
+        run: ./gradlew --no-daemon --write-locks --write-verification-metadata sha256 :core:test :app:testReleaseUnitTest :app:lintRelease :app:bundleRelease :app:assembleRelease :app:assembleReleaseAndroidTest
+      - name: Expose bootstrap dependency metadata for review
+        run: |
+          echo BEGIN_VERIFICATION_METADATA
+          cat gradle/verification-metadata.xml
+          echo END_VERIFICATION_METADATA
+          for f in app/gradle.lockfile core/gradle.lockfile; do
+            echo "BEGIN_LOCKFILE $f"
+            cat "$f"
+            echo "END_LOCKFILE $f"
+          done
+          echo BEGIN_ROOM_SCHEMA
+          cat app/schemas/com.sl.uptivue.data.EvidenceDatabase/1.json
+          echo END_ROOM_SCHEMA
       - name: Inspect CI-only release package
         run: |
           set -euo pipefail
@@ -60,7 +73,24 @@ jobs:
           grep -F "targetSdkVersion:'37'" "$RUNNER_TEMP/badging.txt"
           if grep -F "application-debuggable" "$RUNNER_TEMP/badging.txt"; then exit 1; fi
           test -s app/build/outputs/bundle/release/app-release.aab
+          jarsigner -verify app/build/outputs/bundle/release/app-release.aab | tee "$RUNNER_TEMP/aab-verification.txt"
+          grep -F "jar verified." "$RUNNER_TEMP/aab-verification.txt"
+          python3 scripts/verify_native_alignment.py "$apk" app/build/outputs/bundle/release/app-release.aab
           if find app/build/outputs -name '*debug*.apk' | grep -q .; then exit 1; fi
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test release on Android 13 AOSP emulator
+        uses: reactivecircus/android-emulator-runner@69c8581131285561115a2e413eb0037446bdc2d6
+        with:
+          api-level: 33
+          arch: x86_64
+          target: default
+          profile: pixel_2
+          disable-animations: true
+          script: bash scripts/release_smoke.sh
       - name: Upload verification reports (no installable packages)
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -71,6 +101,9 @@ jobs:
             app/build/test-results/testReleaseUnitTest/
             app/build/reports/lint-results-release.*
             app/schemas/
+            gradle/verification-metadata.xml
+            app/gradle.lockfile
+            core/gradle.lockfile
           if-no-files-found: warn
           retention-days: 7
       - name: Remove disposable CI key

@@ -28,4 +28,7 @@
     <string name="storage_unavailable">Нет доступа к хранилищу. Результат неизвестен.</string>
     <string name="no_tests">Тестовых записей нет.</string>
     <string name="point_coverage">Одна тестовая запись. Мониторинг не выполнялся.</string>
+    <string name="settings_unavailable">Не удалось прочитать настройки. Пока используется системное оформление.</string>
+    <string name="settings_save_failed">Не удалось сохранить выбранное оформление.</string>
+    <string name="retry">Повторить</string>
 </resources>
