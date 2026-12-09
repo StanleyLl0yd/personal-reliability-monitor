@@ -15,6 +15,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 @Singleton
 class DefaultNetworkObserver @Inject constructor(@ApplicationContext context: Context) {
@@ -22,6 +25,16 @@ class DefaultNetworkObserver @Inject constructor(@ApplicationContext context: Co
     private val lock = Any()
     private val unavailableSession = UUID.randomUUID()
     private var registration: Registration? = null
+    private val changes = MutableStateFlow(0L)
+
+    private fun signal() { changes.value += 1 }
+
+    suspend fun awaitSnapshot(): DefaultPathSnapshot {
+        withTimeoutOrNull(2000L) {
+            changes.first { snapshot().status != DefaultPathStatus.UNKNOWN }
+        }
+        return snapshot()
+    }
 
     fun start(): Boolean = synchronized(lock) {
         if (registration != null) return@synchronized true
@@ -39,7 +52,7 @@ class DefaultNetworkObserver @Inject constructor(@ApplicationContext context: Co
 
     fun stop() {
         val previous = synchronized(lock) {
-            registration.also { registration = null }
+            registration.also { registration = null; signal() }
         } ?: return
         try {
             manager?.unregisterNetworkCallback(previous)
@@ -63,19 +76,23 @@ class DefaultNetworkObserver @Inject constructor(@ApplicationContext context: Co
         val tracker = PathEpochTracker<Network>(UUID.randomUUID())
 
         override fun onAvailable(network: Network) = synchronized(lock) {
-            if (registration === this) tracker.available(network)
+            if (registration === this) { tracker.available(network); signal() }
         }
 
         override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) = synchronized(lock) {
-            if (registration === this) tracker.capabilitiesChanged(network, capabilities.snapshot())
+            if (registration === this) { tracker.capabilitiesChanged(network, capabilities.snapshot()); signal() }
         }
 
         override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) = synchronized(lock) {
-            if (registration === this) tracker.linkChanged(network)
+            if (registration === this) { tracker.linkChanged(network); signal() }
+        }
+
+        override fun onBlockedStatusChanged(network: Network, blocked: Boolean) = synchronized(lock) {
+            if (registration === this) { tracker.blockedChanged(network, blocked); signal() }
         }
 
         override fun onLost(network: Network) = synchronized(lock) {
-            if (registration === this) tracker.lost(network)
+            if (registration === this) { tracker.lost(network); signal() }
         }
     }
 

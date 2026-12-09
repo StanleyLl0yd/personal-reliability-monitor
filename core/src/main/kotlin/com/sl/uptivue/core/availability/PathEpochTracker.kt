@@ -3,7 +3,7 @@ package com.sl.uptivue.core.availability
 import java.util.UUID
 
 enum class NetworkTransport { WIFI, CELLULAR, ETHERNET, VPN, OTHER }
-enum class DefaultPathStatus { OBSERVED, NO_DEFAULT_NETWORK, UNKNOWN }
+enum class DefaultPathStatus { OBSERVED, NO_DEFAULT_NETWORK, RESTRICTED, UNKNOWN }
 
 data class PathCapabilities(
     val transports: Set<NetworkTransport>,
@@ -22,12 +22,14 @@ class PathEpochTracker<N : Any>(private val sessionId: UUID) {
     private var network: N? = null
     private var capabilities: PathCapabilities? = null
     private var linkObserved = false
+    private var blocked: Boolean? = null
     private var token: UUID? = null
 
     fun available(value: N) {
         network = value
         capabilities = null
         linkObserved = false
+        blocked = null
         token = null
     }
 
@@ -43,16 +45,24 @@ class PathEpochTracker<N : Any>(private val sessionId: UUID) {
         renew()
     }
 
+    fun blockedChanged(value: N, updated: Boolean) {
+        if (value != network || blocked == updated) return
+        blocked = updated
+        renew()
+    }
+
     fun lost(value: N) {
         if (value != network) return
         network = null
         capabilities = null
         linkObserved = false
+        blocked = null
         token = null
     }
 
     fun snapshot(actual: N?): DefaultPathSnapshot {
         if (actual == null) return unknown(DefaultPathStatus.NO_DEFAULT_NETWORK)
+        if (actual == network && blocked == true) return unknown(DefaultPathStatus.RESTRICTED)
         val current = token
         if (actual != network || current == null) return unknown(DefaultPathStatus.UNKNOWN)
         return DefaultPathSnapshot(ProbeContext(sessionId, current), DefaultPathStatus.OBSERVED, capabilities)
@@ -61,7 +71,7 @@ class PathEpochTracker<N : Any>(private val sessionId: UUID) {
     fun unavailable(): DefaultPathSnapshot = unknown(DefaultPathStatus.UNKNOWN)
 
     private fun renew() {
-        token = if (capabilities != null && linkObserved) UUID.randomUUID() else null
+        token = if (capabilities != null && linkObserved && blocked == false) UUID.randomUUID() else null
     }
 
     private fun unknown(status: DefaultPathStatus) =
