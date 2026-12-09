@@ -11,3 +11,11 @@ Do not claim third-party internal behavior, causal relationships, coverage, prec
 A requested full audit or refactoring covers the entire repository unless explicitly narrowed by the owner. Record scope, findings, fixes and verification; complete repository-wide verification as required. Independent security review is required for security-affecting changes; self-review is not independent approval.
 
 Maintain CHECKPOINT.md with verified state, active scope, blockers and next steps. Update persistent evidence when work changes it. Generate a compact context handoff only before essential context is at risk; do not restart completed work.
+
+## Public README policy
+
+Maintain two separate root README files: README.md (English, default) and README.ru.md (Russian). Both must have a prominent reciprocal language switch at the top. Write each independently in natural, idiomatic language for its audience; never rely on literal translation or mechanically mirror sentence structure. Keep both factually consistent and update them together whenever product claims, status, installation, compatibility or licensing change.
+
+Write for people first: clear, approachable, easy to scan, with restrained light humor where appropriate. Avoid technical-report prose, jargon overload, hype, repetitive claims and jokes at the expense of clarity or trust. Link detailed technical material rather than embedding it in the public introduction.
+
+Use a concise, relevant set of badges in both versions, linked to real documentation or verified project resources. Distinguish planned targets from implemented capabilities; do not imply passing CI, available releases, verified support, an approved license or achieved metrics before evidence exists. Keep badges current and remove stale or misleading ones. Check both language switches, document links, factual parity and badge accuracy in README changes.
