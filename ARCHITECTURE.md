@@ -22,6 +22,8 @@ Use robust statistics (median, MAD, percentiles, EWMA, rolling windows, online s
 
 ## Build
 
+Approved Android application identity: `applicationId = "com.sl.uptivue"` and application module `namespace = "com.sl.uptivue"`. Official distribution variants preserve the same application ID; internal package/module namespaces remain rooted in com.sl.uptivue. See ADR-0006. Signing strategy is separate and pending.
+
 minSdk 33, targetSdk 37, compileSdk 37; stable compatible toolchain only. JDK 21 LTS build environment; choose compatible JVM bytecode/desugaring separately. Gradle Kotlin DSL, wrapper, version catalog, Compose BOM, dependency locking and verification, R8, resource shrinking, baseline profiles. Fixed stable dependencies, no dynamic versions or SNAPSHOT, minimal repositories. Build/configuration cache where compatible. AAB primary, APK secondary; ARM64 mandatory, x86-64 supported, no dedicated 32-bit native support; managed DEX need not be artificially ABI-restricted. Verify 4 KB/16 KB compatibility including all transitive native libraries. Exact tool versions and SDK availability must be verified before bootstrap; no preview production toolchain.
 
 ## Billing and entitlements

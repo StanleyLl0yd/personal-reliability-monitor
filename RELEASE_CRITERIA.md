@@ -36,3 +36,7 @@ Follow ROADMAP.md and DEVELOPMENT.md. Milestone exits require actual linked evid
 ## Version format gate
 
 Use only numeric MAJOR.MINOR.PATCH product versions, with three nonnegative integer components and no leading zeros except zero itself (for example 0.1.0 or 1.0.0). No alphabetic prefixes or suffixes, prerelease identifiers, build metadata or other qualifiers in versionName, release versions, Git release tags or artifact version identifiers. Keep readiness, testing stage and release-channel labels separate from the version number. Android versionCode must increase monotonically for published builds. Apply this policy to project versions, not third-party dependency identifiers or internal milestone labels. Verify the format and consistency of versionName, release tag, release title version and version-bearing artifact names before publication. Numeric versions do not establish readiness or authorize publication.
+
+## Application identity gate
+
+Verify official distribution artifacts declare the approved application ID `com.sl.uptivue`; verify the application module namespace is `com.sl.uptivue` in build configuration. Preserve identity across official store and standalone variants. Signing compatibility, certificate verification and publication authorization remain independent mandatory gates. See ADR-0006.

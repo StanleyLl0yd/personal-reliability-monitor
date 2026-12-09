@@ -24,14 +24,16 @@ Versions are indicative internal delivery markers, not commitments to public rel
 
 Completed: product concept and approved engineering foundation; Kotlin/Compose architecture, monitoring, evidence/analytics, privacy/security/resource policy, modern Android build/distribution, CI/CD and testing/release requirements; brand identity and canonical U-Signal; bilingual README; protected repository; source-available license and reserved brand rights; ethical Free/one-time Pro business model; complete qualitative feature allocation and user acceptance scenarios. Roadmap and development strategy now recorded.
 
-Remaining: owner confirmation of application ID/namespace (proposed com.sl.uptivue), signing identity and key strategy, final positioning as needed, and explicit implementation authorization. Pricing, numerical limits, payment eligibility, contribution terms and user-facing legal terms are not prerequisites for starting implementation; resolve them before the applicable feature activation or distribution. Verify actual stable toolchain and device access at M1. Production brand assets require implementation and validation within the approved identity.
+Approved application identity: application ID and namespace com.sl.uptivue (ADR-0006).
+
+Remaining: signing identity and key strategy, final positioning as needed, and explicit implementation authorization. Pricing, numerical limits, payment eligibility, contribution terms and user-facing legal terms are not prerequisites for starting implementation; resolve them before the applicable feature activation or distribution. Verify actual stable toolchain and device access at M1. Production brand assets require implementation and validation within the approved identity.
 
 Exit: remaining mandatory bootstrap decisions accepted; implementation authorized. Do not equate approval of planning with permission to implement or release.
 
 ## M1 — Engineering Foundation
 
 - Verify stable SDK 37, compatible Gradle/AGP/Kotlin and JDK 21; keep minSdk 33 and target/compileSdk 37, no preview toolchain or silent fallback. Document any blocker.
-- Bootstrap a minimal installable app using the approved Kotlin-first stack, Compose/Material 3, Hilt/KSP, Room, Proto DataStore and independent analytical core; choose practical module boundaries.
+- Bootstrap a minimal installable app with applicationId and namespace com.sl.uptivue using the approved Kotlin-first stack, Compose/Material 3, Hilt/KSP, Room, Proto DataStore and independent analytical core; choose practical module boundaries.
 - Establish design tokens, light/dark/system themes, five-destination navigation, natural EN/RU localization, canonical U-Signal adaptive/themed icon; no fake diagnostic data presented as real.
 - Implement minimal typed local evidence persistence, provenance, coverage representation and basic history display. Test schema/migration and failure behavior.
 - Establish reproducible build controls, dependency verification, pinned actions, CI tests and static analysis on GitHub Actions; configure required checks after successful runs. Preserve least privilege, protected integration and independent security review.
