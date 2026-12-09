@@ -1,8 +1,8 @@
+![Uptivue — Reliability you can see.](assets/brand/banner.u-signal.en.svg)
+
 # Uptivue
 
 **English** · [Русский](README.ru.md)
-
-![Uptivue — Reliability you can see.](assets/brand/banner.en.svg)
 
 **Reliability you can see.**
 

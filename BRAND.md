@@ -36,13 +36,13 @@ See DESIGN.md for semantic diagnostic colors and theme roles. Brand colors are n
 - English: **Reliability you can see.**
 - Russian: **Надёжность без догадок.**
 
-Use idiomatic localization, not a literal translation. Keep the corresponding banner and readable slogan at the beginning of each README, below the title and language switch and before the badges/introduction. Preserve them in subsequent README revisions unless the owner explicitly approves a change.
+Use idiomatic localization, not a literal translation. Place the corresponding banner at the very top of each README, above the # Uptivue heading, followed by the title, reciprocal language switch, readable slogan and badges, in that order. Preserve them in subsequent README revisions unless the owner explicitly approves a change.
 
 ## Canonical and working assets
 
 - [U-Signal vector](assets/brand/u-signal.svg)
-- [English banner](assets/brand/banner.en.svg)
-- [Russian banner](assets/brand/banner.ru.svg)
+- [English banner](assets/brand/banner.u-signal.en.svg)
+- [Russian banner](assets/brand/banner.u-signal.ru.svg)
 - [Design tokens](assets/brand/design-tokens.json)
 
 The banners use the approved palette and slogan with the canonical U-Signal mark and a system-font wordmark. They are repository-local, self-contained SVGs. A custom final wordmark, logo lockups, light/dark/monochrome variants, adaptive launcher and themed icons, notification and widget icon assets, raster exports, GitHub social preview and RuStore/Google Play assets remain production deliverables. Validate contrast, legibility, icon masks, localization and originality before final asset acceptance. Validation must not be used as permission to alter the canonical mark. Do not imply those assets are finished or change the approved direction without owner approval.
