@@ -4,7 +4,7 @@
 
 ## Verified baseline and proposed work
 
-Repository StanleyLl0yd/uptivue; protected main at 879e75c69ef0c9713b5e98210cd648fd51ae5a96 before this change. No open PRs at baseline. Ruleset 29126977 active. Initial M1 implementation branch m1/engineering-foundation: Kotlin core, Android Compose/Hilt/Room shell, user-requested test-only evidence, bilingual UI, canonical icon derivative, release-only CI configuration. See docs/evidence/m1-bootstrap.md. This branch is not proof of a successful build, independent review, integration or device acceptance. Verify actual PR/head/checks before continuing.
+Repository StanleyLl0yd/uptivue; protected main at 879e75c69ef0c9713b5e98210cd648fd51ae5a96 before this change. No open PRs at baseline. Ruleset 29126977 active. Initial M1 implementation branch m1/engineering-foundation: Kotlin core, Android Compose/Hilt/Room shell, user-requested test-only evidence, bilingual UI, canonical icon derivative, release-only CI configuration. See docs/evidence/m1-bootstrap.md. This branch is not proof of a successful build, independent review, integration or device acceptance. Draft PR #13: https://github.com/StanleyLl0yd/uptivue/pull/13. Initial CI run 48388900603 failed before compilation due to unavailable package identifier platforms;android-37. Corrected to platforms;android-37.0; wrapper added with official checksums. Verify actual PR/head/checks before continuing.
 
 ## Approved constraints
 
@@ -12,7 +12,7 @@ Follow AGENTS.md, ROADMAP.md, DEVELOPMENT.md, ADR-0001 through ADR-0007 and all 
 
 ## Next actions and blockers
 
-1. Verify CI, stable SDK installation, dependency resolution and actual release build. Add verified Gradle wrapper, lockfiles, dependency verification, security scans and configured mandatory checks. Remediate failures. Do not claim CI success without run evidence.
+1. Verify CI, stable SDK installation, dependency resolution and actual release build. Verify new wrapper execution; add lockfiles, dependency verification, security scans and configured mandatory checks. Remediate failures. Do not claim CI success without run evidence.
 2. Finish M1: persistent Proto DataStore, schema snapshot/migration and failure tests, UI/accessibility/icon validation and release-config emulator checks. Record actual evidence. Independent security review and protected integration required; no self-approval.
 3. Prepare protected release signing from ADR-0007 and request owner provisioning only when needed. No production secrets available or requested in chat. Verify permanent certificate and actual release APK physical acceptance. CI-only packages cannot substitute.
 4. Proceed with M2 network-first workflow and independent tasks while blockers remain. Maintain full audit, physical API matrix, resource and 30-day stability gates. Pricing, retention sizing, merchant eligibility and applicable legal terms remain pending and do not block bootstrap.
