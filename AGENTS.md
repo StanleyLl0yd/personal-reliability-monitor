@@ -1,8 +1,8 @@
 # Agent instructions
 
-Read PRODUCT.md, ARCHITECTURE.md, SECURITY.md, PRIVACY.md, EVIDENCE_MODEL.md, RELIABILITY_MATRIX.md, PERFORMANCE.md, TESTING.md, RELEASE_CRITERIA.md, ROADMAP.md and CHECKPOINT.md before work. Approved decisions in docs/adr are binding; pending proposals are not approvals.
+Read PRODUCT.md, ARCHITECTURE.md, SECURITY.md, PRIVACY.md, EVIDENCE_MODEL.md, RELIABILITY_MATRIX.md, PERFORMANCE.md, TESTING.md, RELEASE_CRITERIA.md, ROADMAP.md, BRAND.md, DESIGN.md and CHECKPOINT.md before work. Approved decisions in docs/adr are binding; pending proposals are not approvals.
 
-Current scope: preserve the approved foundation while product definition continues. Do not start implementation or publish releases before the owner authorizes that stage. Do not decide pending brand, license, monetization, final scope or application identifier on the owner's behalf.
+Current scope: preserve the approved foundation while product definition continues. Do not start implementation or publish releases before the owner authorizes that stage. Do not decide pending brand production details, license, monetization, final scope or application identifier on the owner's behalf.
 
 Prefer usable, secure, evidence-backed functionality, simple architecture and measured improvements over speculation. Reuse existing verified evidence; do not repeat unchanged work. Continue from the repository checkpoint across environments. Keep comments minimal, necessary and in English. Use focused changes, relevant tests and protected PR integration. Never bypass repository rules or fabricate approvals, results or device evidence.
 
@@ -19,3 +19,5 @@ Maintain two separate root README files: README.md (English, default) and README
 Write for people first: clear, approachable, easy to scan, with restrained light humor where appropriate. Avoid technical-report prose, jargon overload, hype, repetitive claims and jokes at the expense of clarity or trust. Link detailed technical material rather than embedding it in the public introduction.
 
 Use a concise, relevant set of badges in both versions, linked to real documentation or verified project resources. Distinguish planned targets from implemented capabilities; do not imply passing CI, available releases, verified support, an approved license or achieved metrics before evidence exists. Keep badges current and remove stale or misleading ones. Check both language switches, document links, factual parity and badge accuracy in README changes.
+
+Preserve the approved localized banner and readable slogan near the beginning of both README files, immediately after the title and reciprocal language switch and before badges or introduction: English “Reliability you can see.” and Russian “Надёжность без догадок.” Use repository-local assets/brand/banner.en.svg and assets/brand/banner.ru.svg respectively. Do not remove, swap, rewrite or replace them without explicit owner approval. Maintain the approved brand and design system in BRAND.md, DESIGN.md and assets/brand/design-tokens.json; distinguish working assets from validated production assets.
