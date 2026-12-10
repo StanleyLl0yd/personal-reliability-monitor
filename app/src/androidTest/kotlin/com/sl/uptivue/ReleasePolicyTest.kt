@@ -35,39 +35,53 @@ class ReleasePolicyTest {
                 "device_database",
                 "device_sharedpref",
             )
-        val sections = mutableMapOf<String, MutableSet<String>>()
-        var section: String? = null
-        context.resources.getXml(resource).use { parser ->
-            while (parser.eventType != XmlPullParser.END_DOCUMENT) {
-                if (parser.eventType == XmlPullParser.START_TAG) {
-                    when (parser.name) {
-                        "data-extraction-rules" -> {
-                            Unit
-                        }
-
-                        "cloud-backup", "device-transfer" -> {
-                            section = parser.name
-                            assertTrue("Duplicate extraction section", section !in sections)
-                            sections[parser.name] = mutableSetOf()
-                        }
-
-                        "exclude" -> {
-                            assertEquals(".", parser.getAttributeValue(null, "path"))
-                            val domain = requireNotNull(parser.getAttributeValue(null, "domain"))
-                            assertTrue(sections.getValue(requireNotNull(section)).add(domain))
-                        }
-
-                        else -> {
-                            error("Unexpected extraction rule")
-                        }
-                    }
-                }
-                if (parser.eventType == XmlPullParser.END_TAG && parser.name == section) section = null
-                parser.next()
-            }
-        }
+        val sections = context.resources.getXml(resource).use(::readExclusions)
         assertEquals(setOf("cloud-backup", "device-transfer"), sections.keys)
         assertEquals(expected, sections["cloud-backup"])
         assertEquals(expected, sections["device-transfer"])
     }
+
+    private fun readExclusions(parser: XmlPullParser): Map<String, Set<String>> {
+        val sections = mutableMapOf<String, MutableSet<String>>()
+        var section: String? = null
+        while (parser.eventType != XmlPullParser.END_DOCUMENT) {
+            when (parser.eventType) {
+                XmlPullParser.START_TAG -> section = startTag(parser, section, sections)
+                XmlPullParser.END_TAG -> if (parser.name == section) section = null
+            }
+            parser.next()
+        }
+        return sections
+    }
+
+    private fun startTag(
+        parser: XmlPullParser,
+        section: String?,
+        sections: MutableMap<String, MutableSet<String>>,
+    ): String? =
+        when (parser.name) {
+            "data-extraction-rules" -> {
+                section
+            }
+
+            "cloud-backup", "device-transfer" -> {
+                assertTrue(
+                    "Unexpected nested or duplicate extraction section",
+                    section == null && parser.name !in sections,
+                )
+                sections[parser.name] = mutableSetOf()
+                parser.name
+            }
+
+            "exclude" -> {
+                assertEquals(".", parser.getAttributeValue(null, "path"))
+                val domain = requireNotNull(parser.getAttributeValue(null, "domain"))
+                assertTrue(sections.getValue(requireNotNull(section)).add(domain))
+                section
+            }
+
+            else -> {
+                error("Unexpected extraction rule")
+            }
+        }
 }

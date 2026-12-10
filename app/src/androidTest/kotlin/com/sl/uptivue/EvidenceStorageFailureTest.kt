@@ -80,7 +80,8 @@ class EvidenceStorageFailureTest {
                 assertTrue("Duplicate must fail, not replace evidence", duplicateFailed)
                 assertEquals(before, dao.history().first())
                 database.openHelper.writableDatabase.execSQL(
-                    "CREATE TRIGGER reject_test_insert BEFORE INSERT ON test_evidence BEGIN SELECT RAISE(ABORT, 'fixture'); END",
+                    "CREATE TRIGGER reject_test_insert BEFORE INSERT ON test_evidence " +
+                        "BEGIN SELECT RAISE(ABORT, 'fixture'); END",
                 )
                 var writeFailed = false
                 try {

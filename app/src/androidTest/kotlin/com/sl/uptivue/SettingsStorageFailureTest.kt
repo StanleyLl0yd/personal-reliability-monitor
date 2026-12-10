@@ -40,7 +40,10 @@ class SettingsStorageFailureTest {
                 val read = runCatching { withTimeout(10_000) { settings.theme.first() } }
                 assertTrue("Read must report corruption", read.exceptionOrNull() is CorruptionException)
                 val write = runCatching { withTimeout(10_000) { settings.setTheme(ThemePreference.DARK) } }
-                assertTrue("Update must not silently replace corruption", write.exceptionOrNull() is CorruptionException)
+                assertTrue(
+                    "Update must not silently replace corruption",
+                    write.exceptionOrNull() is CorruptionException,
+                )
                 assertArrayEquals(corrupt, file.readBytes())
             } finally {
                 scope.cancel()
