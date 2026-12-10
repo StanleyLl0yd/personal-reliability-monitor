@@ -46,6 +46,18 @@ jobs:
           echo "UPTIVUE_CI_KEYSTORE=$RUNNER_TEMP/ci-only.p12" >> "$GITHUB_ENV"
       - name: Compile and test M2 with proposed dependency metadata
         run: ./gradlew --no-daemon --write-locks --write-verification-metadata sha256 :core:test :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease :app:assembleReleaseAndroidTest --stacktrace
+      - name: Print failed JVM test assertions
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import xml.etree.ElementTree as ET
+          for root in (pathlib.Path("app/build/test-results/testReleaseUnitTest"), pathlib.Path("core/build/test-results/test")):
+              for report in sorted(root.glob("TEST-*.xml")):
+                  for case in ET.parse(report).getroot().findall("testcase"):
+                      for failure in list(case.findall("failure")) + list(case.findall("error")):
+                          print(case.attrib.get("classname"), case.attrib.get("name"), failure.attrib.get("message", "")[:1000])
+          PY
       - name: Expose candidate metadata and schema for review
         if: always()
         run: |

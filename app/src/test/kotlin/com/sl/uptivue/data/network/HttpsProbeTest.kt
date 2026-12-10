@@ -6,6 +6,7 @@ import java.io.IOException
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLHandshakeException
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
@@ -46,19 +47,19 @@ class HttpsProbeTest {
             val endpoint = requireNotNull(HttpsEndpoint.parse(server.url("/health").toString()))
             server.enqueue(MockResponse().setResponseCode(204))
             assertEquals(ProbeOutcome.HttpResponse(204), probe.check(endpoint))
-            val first = server.takeRequest()
+            val first = requireNotNull(server.takeRequest(2, TimeUnit.SECONDS))
             assertEquals("HEAD", first.method)
             assertEquals("/health", first.path)
             assertNull(first.getHeader("Authorization"))
             assertNull(first.getHeader("Cookie"))
             server.enqueue(MockResponse().setResponseCode(302).addHeader("Location", server.url("/redirect")))
             assertEquals(ProbeOutcome.HttpResponse(302), probe.check(endpoint))
-            assertEquals("/health", server.takeRequest().path)
+            assertEquals("/health", requireNotNull(server.takeRequest(2, TimeUnit.SECONDS)).path)
             assertEquals(2, server.requestCount)
             server.enqueue(MockResponse().setResponseCode(503).addHeader("Retry-After", "0"))
             server.enqueue(MockResponse().setResponseCode(204))
             assertEquals(ProbeOutcome.HttpResponse(503), probe.check(endpoint))
-            assertEquals("/health", server.takeRequest().path)
+            assertEquals("/health", requireNotNull(server.takeRequest(2, TimeUnit.SECONDS)).path)
             assertEquals(3, server.requestCount)
         }
         Unit
@@ -71,7 +72,10 @@ class HttpsProbeTest {
             server.useHttps(tls.sslSocketFactory(), false)
             server.start()
             val endpoint = requireNotNull(HttpsEndpoint.parse(server.url("/health").toString()))
-            assertEquals(ProbeOutcome.Failed(ProbeFailure.TLS), HttpsProbe().check(endpoint))
+            server.enqueue(MockResponse().setResponseCode(204))
+            val result = HttpsProbe().check(endpoint)
+            assertEquals("Untrusted TLS fixture must fail during certificate validation", ProbeOutcome.Failed(ProbeFailure.TLS), result)
+            assertEquals(0, server.requestCount)
         }
         Unit
     }
