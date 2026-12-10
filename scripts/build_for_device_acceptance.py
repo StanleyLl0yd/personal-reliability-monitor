@@ -83,8 +83,11 @@ def build(args):
     require(key_path.is_file() and not key_path.is_relative_to(ROOT), "Use the existing key outside the repository")
     verify_checkout(args.commit)
     require(sha256(ROOT / "gradle/wrapper/gradle-wrapper.jar") == WRAPPER_SHA, "Gradle wrapper checksum mismatch")
-    java = shutil.which("java")
-    require(java, "JDK 21 required")
+    java_home_value = os.environ.get("JAVA_HOME")
+    require(java_home_value, "Set JAVA_HOME to the actual JDK 21 installation")
+    java_home = Path(java_home_value).resolve()
+    java = str(java_home / "bin/java")
+    require(Path(java).is_file() and (java_home / "bin/keytool").is_file(), "JDK 21 required")
     version = command(java, "-XshowSettings:properties", "-version")
     require(re.search(r"^\s*java\.specification\.version = 21\s*$", version, re.MULTILINE), "JDK 21 required")
     sdk = Path(os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT") or "")
@@ -93,7 +96,10 @@ def build(args):
     for tool in ("apksigner", "aapt", "zipalign"):
         require((tools / tool).is_file(), "Android build-tools 37.0.0 required")
 
+    require(sys.stdin.isatty(), "An interactive trusted terminal is required for password entry")
     env = dict(os.environ)
+    env["JAVA_HOME"] = str(java_home)
+    env["PATH"] = str(java_home / "bin") + os.pathsep + env.get("PATH", "")
     env.update({
         "ANDROID_KEYSTORE_BASE64": base64.b64encode(key_path.read_bytes()).decode("ascii"),
         "ANDROID_KEYSTORE_PASSWORD": getpass.getpass("Keystore password: "),
@@ -105,7 +111,6 @@ def build(args):
         private = Path(directory)
         env["RUNNER_TEMP"] = directory
         env["GRADLE_USER_HOME"] = str(private / "gradle")
-        env["JAVA_HOME"] = str(Path(java).resolve().parents[1])
         try:
             status = run_signed([
                 str(ROOT / "gradlew"), "--no-daemon", "--no-build-cache",
