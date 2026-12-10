@@ -1,0 +1,7 @@
+# M1 optimized release black-box preparation
+
+2026-12-10. The shared-dependency R8 issue in the separately minified AndroidJUnitRunner/test APK does not establish a product runtime crash. API 33 standalone launch has passed; UI persistence/deletion acceptance remains missing.
+
+Prepare a separate CI-only black-box emulator scenario with the ordinary optimized release configuration, same app ID/SDK/ABI and disposable CI signing. UPTIVUE_CI_BLACKBOX=true is allowed only with disposable CI signing and omits the instrumentation-specific keep rules. The official permanent signing path is unchanged. The test only operates on a confirmed GitHub Actions emulator, validates the expected disposable signature before install, uses normal ADB UI hierarchy/accessibility and input, and checks unknown coverage, initially empty history, recording, restart persistence, selected appearance after restart, deletion and persistent deletion. No debug APK, private app data access or test-only production APIs. Bounded waits, duplicate-label rejection, app-package filtering and failure crash log. The source fixture tests UI selector behavior and physical-device refusal.
+
+This is a supplementary check of the normally shrunk artifact, not a substitute for required instrumentation, migration/fault tests, independent review, permanent signature, physical acceptance, or performance evidence. Branch-only validation; remove temporary workflow when incorporating reviewed code into normal CI. No execution result yet.
