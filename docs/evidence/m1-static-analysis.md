@@ -15,3 +15,5 @@ Run 48504320009: check-only ktlint passed; strict Detekt executed against the fr
 Run 48505016810 at faa75e36 reduced Detekt to one TooManyFunctions finding (12 vs 11), with the prior 29 findings resolved. ktlint found four formatting issues in new code. Remove the trivial duplicate RetryAction helper (inline existing two retry buttons) and correct when-entry bracing and chained call layout. No threshold increase, behavior change or broader suppression. Retry both strict checks.
 
 Run 48505678295: ktlint passed. Detekt's TooManyFunctions threshold is inclusive (reported 11 at threshold 11). Extract two cohesive unchanged evidence card composables into EvidenceCards.kt, retaining package-internal visibility and exact behavior, leaving MainActivity below the existing threshold. No analyzer threshold change. Recheck both analyzers and full runtime.
+
+Run 48505985387 at 8bc3aa8e24d14c0b25d0e3220c8f411bd949806f passed both strict Detekt and check-only ktlint with frozen tool metadata. All 29 original findings remediated or narrowly justified as documented. Recheck combined M1 head with permanent workflows.
