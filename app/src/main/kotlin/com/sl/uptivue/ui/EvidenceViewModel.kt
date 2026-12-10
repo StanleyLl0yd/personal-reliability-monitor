@@ -1,5 +1,6 @@
 package com.sl.uptivue.ui
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sl.uptivue.data.EvidenceRepository
@@ -46,7 +47,10 @@ class EvidenceViewModel @Inject constructor(
         settings.theme
             .map<ThemePreference?, SettingsState> { if (it == null) SettingsState.Unavailable else SettingsState.Ready(it) }
             .onStart { emit(SettingsState.Loading) }
-            .catch { emit(SettingsState.Unavailable) }
+            .catch { error ->
+                Log.w("UptivueSettings", "Read failed: " + error.javaClass.simpleName)
+                emit(SettingsState.Unavailable)
+            }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState.Loading)
 
     private val _settingsSaving = MutableStateFlow(false)
@@ -66,7 +70,8 @@ class EvidenceViewModel @Inject constructor(
                 settings.setTheme(theme)
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                Log.w("UptivueSettings", "Write failed: " + error.javaClass.simpleName)
                 _settingsWriteFailed.value = true
             } finally {
                 _settingsSaving.value = false

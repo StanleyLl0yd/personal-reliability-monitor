@@ -115,6 +115,7 @@ class Emulator:
 
     def exercise(self, apk):
         self.adb("logcat", "-c", "-b", "crash")
+        self.adb("logcat", "-c", "-b", "main")
         self.adb("install", "-r", str(apk), timeout=90)
         if self.adb("shell", "pm", "clear", APP).strip() != "Success":
             raise ValueError("Unable to initialize clean fixture")
@@ -171,6 +172,8 @@ def main():
         if emulator:
             try:
                 print(emulator.adb("logcat", "-d", "-b", "crash", "-t", "100"))
+                warnings = emulator.adb("logcat", "-d", "-s", "UptivueSettings:W", "*:S")
+                print("\n".join(warnings.splitlines()[-20:]))
             except (OSError, subprocess.SubprocessError):
                 pass
         return 1
