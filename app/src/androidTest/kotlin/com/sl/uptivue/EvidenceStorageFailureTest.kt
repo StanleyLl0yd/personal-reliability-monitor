@@ -8,12 +8,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.sl.uptivue.data.EvidenceDatabase
 import com.sl.uptivue.data.TestEvidenceRow
-import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -24,6 +23,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class EvidenceStorageFailureTest {
@@ -94,6 +94,7 @@ class EvidenceStorageFailureTest {
                 database.close()
             }
         }
+
     @Test
     fun cancellationBeforeCommitRollsBackWithoutReplacingEvidence() =
         runBlocking {

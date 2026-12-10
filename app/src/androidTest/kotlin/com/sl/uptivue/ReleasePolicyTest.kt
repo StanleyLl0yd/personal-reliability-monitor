@@ -23,17 +23,28 @@ class ReleasePolicyTest {
         assertFalse(NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted)
         val resource = context.resources.getIdentifier("data_extraction_rules", "xml", context.packageName)
         assertTrue("Packaged extraction rules required", resource != 0)
-        val expected = setOf(
-            "root", "file", "database", "sharedpref", "external",
-            "device_root", "device_file", "device_database", "device_sharedpref",
-        )
+        val expected =
+            setOf(
+                "root",
+                "file",
+                "database",
+                "sharedpref",
+                "external",
+                "device_root",
+                "device_file",
+                "device_database",
+                "device_sharedpref",
+            )
         val sections = mutableMapOf<String, MutableSet<String>>()
         var section: String? = null
         context.resources.getXml(resource).use { parser ->
             while (parser.eventType != XmlPullParser.END_DOCUMENT) {
                 if (parser.eventType == XmlPullParser.START_TAG) {
                     when (parser.name) {
-                        "data-extraction-rules" -> Unit
+                        "data-extraction-rules" -> {
+                            Unit
+                        }
+
                         "cloud-backup", "device-transfer" -> {
                             section = parser.name
                             assertTrue("Duplicate extraction section", section !in sections)
@@ -46,7 +57,9 @@ class ReleasePolicyTest {
                             assertTrue(sections.getValue(requireNotNull(section)).add(domain))
                         }
 
-                        else -> error("Unexpected extraction rule")
+                        else -> {
+                            error("Unexpected extraction rule")
+                        }
                     }
                 }
                 if (parser.eventType == XmlPullParser.END_TAG && parser.name == section) section = null
