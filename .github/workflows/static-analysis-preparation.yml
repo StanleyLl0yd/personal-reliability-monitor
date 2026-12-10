@@ -1,0 +1,50 @@
+name: Static analysis preparation
+
+on:
+  push:
+    branches: [m1/static-analysis]
+
+permissions: {}
+
+jobs:
+  detekt-candidate:
+    if: github.ref == 'refs/heads/m1/static-analysis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify wrapper
+        run: echo "b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+      - name: Resolve candidate tool metadata without executing analyzer
+        run: ./gradlew --no-daemon -p tools/static-analysis --write-locks --write-verification-metadata sha256 resolveStaticTools
+      - name: Expose tool metadata and locks
+        run: |
+          for file in tools/static-analysis/gradle/verification-metadata.xml tools/static-analysis/gradle.lockfile; do
+            echo "BEGIN_CANDIDATE $file"
+            cat "$file"
+            printf '\nEND_CANDIDATE %s\n' "$file"
+          done
+  ktlint:
+    if: github.ref == 'refs/heads/m1/static-analysis'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Check tracked Kotlin sources
+        run: bash scripts/ktlint_check.sh

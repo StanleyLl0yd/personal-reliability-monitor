@@ -1,0 +1,7 @@
+# M1 static analysis preparation
+
+2026-12-10. RELEASE_CRITERIA.md requires Detekt and ktlint in addition to Android Lint and CodeQL. Prepare independently of the active M1 runtime-fix PR, without altering the app dependency graph or introducing preview tooling. Stable Detekt 1.23.8 is a syntax-oriented separate JVM tool project (no claim of type-resolved Kotlin 2.4 analysis), and ktlint 1.8.0 is a separate checksum-pinned executable. Official release sources:
+- https://github.com/detekt/detekt/releases/tag/v1.23.8
+- https://github.com/ktlint/ktlint/releases/tag/1.8.0 (asset ktlint SHA-256 a3fd620207d5c40da6ca789b95e7f823c54e854b7fade7f613e91096a3706d75, returned by upstream GitHub release API).
+
+The branch-only workflow resolves a candidate Detekt lock/checksum baseline without running the unverified analyzer and independently runs hash-verified ktlint against all tracked Kotlin source and build scripts. Review generated metadata against trusted sources, including relevant exact matching artifacts from the Password Generator verified baseline; commit the candidate baseline only after review. Execute Detekt strictly, fix meaningful findings, perform justified Kotlin style cleanup without unrelated refactoring, and port focused accepted changes into M1. Remove temporary write-metadata workflow before integration; establish permanent strict static-analysis gates. Do not waive mandatory gates, auto-approve, or claim tool compatibility/results before actual execution. No new application runtime dependencies.
