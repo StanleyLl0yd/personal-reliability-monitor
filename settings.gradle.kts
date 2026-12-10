@@ -8,8 +8,14 @@ pluginManagement {
         }
     }
     repositories {
+        exclusiveContent {
+            forRepository { google() }
+            filter {
+                includeGroupByRegex("com\\.android(\\..*)?")
+                includeGroupByRegex("androidx(\\..*)?")
+            }
+        }
         mavenCentral()
-        google()
         gradlePluginPortal()
     }
 }
