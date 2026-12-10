@@ -50,6 +50,9 @@ class AvailabilityStorageTest {
                     assertEquals(AppendResult.RECORDED, store.record(failed, null))
                     assertEquals(AppendResult.RECORDED, store.record(recovered, null))
                     assertTrue(runCatching { store.record(failed, null) }.isFailure)
+                    val snapshot = requireNotNull(database.availability().historyRows(id.toString()))
+                    assertEquals(id.toString(), snapshot.contract.id)
+                    assertEquals(listOf(failed.id.toString(), recovered.id.toString()), snapshot.observations.map { it.evidenceId })
                     val timeline = requireNotNull(store.history(id)).timeline
                     assertEquals(ContractOutcome.OBSERVED_SUCCESS, timeline.latest?.outcome)
                     assertEquals(recovered.id, timeline.incidents.single().recovery?.id)
@@ -67,6 +70,7 @@ class AvailabilityStorageTest {
                         ProbeEvidence(UUID.randomUUID(), id, 1, 1, 400, 60, 70, path, ProbeOutcome.HttpResponse(200)), null))
                     store.delete(id)
                     assertNull(store.load(id))
+                    assertNull(database.availability().historyRows(id.toString()))
                     assertTrue(database.availability().observations(id.toString()).isEmpty())
                     assertEquals(firstTestId, database.tests().history().first().single().evidenceId)
                 }

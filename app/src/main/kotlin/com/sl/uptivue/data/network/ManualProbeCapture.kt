@@ -1,0 +1,65 @@
+package com.sl.uptivue.data.network
+
+import com.sl.uptivue.core.availability.CoverageGap
+import com.sl.uptivue.core.availability.DefaultPathSnapshot
+import com.sl.uptivue.core.availability.DefaultPathStatus
+import com.sl.uptivue.core.availability.ProbeOutcome
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+
+internal data class CapturedProbe(
+    val before: DefaultPathSnapshot,
+    val startedElapsedMillis: Long,
+    val completedElapsedMillis: Long,
+    val completedWallMillis: Long,
+    val outcome: ProbeOutcome,
+    val scopeGap: CoverageGap?,
+)
+
+internal suspend fun captureManualProbe(
+    initial: DefaultPathSnapshot,
+    elapsed: () -> Long,
+    wall: () -> Long,
+    prepare: suspend () -> DefaultPathSnapshot,
+    snapshot: () -> DefaultPathSnapshot,
+    check: suspend () -> ProbeOutcome,
+    onCancelled: suspend (CapturedProbe) -> Unit,
+): CapturedProbe {
+    var before = initial
+    var started = elapsed()
+
+    fun capture(outcome: ProbeOutcome, gap: CoverageGap? = null) =
+        CapturedProbe(before, started, elapsed(), wall(), outcome, gap)
+
+    return try {
+        before = prepare()
+        currentCoroutineContext().ensureActive()
+        val unavailable = when (before.status) {
+            DefaultPathStatus.NO_DEFAULT_NETWORK -> CoverageGap.NO_DEFAULT_NETWORK
+            DefaultPathStatus.RESTRICTED -> CoverageGap.RESTRICTED
+            DefaultPathStatus.UNKNOWN -> CoverageGap.UNAVAILABLE
+            DefaultPathStatus.OBSERVED -> null
+        }
+        if (unavailable != null) {
+            capture(ProbeOutcome.Unobserved(unavailable))
+        } else {
+            started = elapsed()
+            val outcome = check()
+            val after = snapshot()
+            val gap = when {
+                after.status == DefaultPathStatus.RESTRICTED -> CoverageGap.RESTRICTED
+                after.status != DefaultPathStatus.OBSERVED ||
+                    !before.context.comparableTo(after.context) -> CoverageGap.PATH_CHANGED
+                else -> null
+            }
+            capture(outcome, gap)
+        }
+    } catch (cancelled: CancellationException) {
+        val observation = capture(ProbeOutcome.Unobserved(CoverageGap.CANCELLED))
+        withContext(NonCancellable) { onCancelled(observation) }
+        throw cancelled
+    }
+}

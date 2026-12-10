@@ -18,12 +18,12 @@ class EndpointCipher @Inject constructor() {
 
     fun encrypt(id: UUID, address: String): ByteArray = synchronized(lock) {
         val plain = address.toByteArray(StandardCharsets.UTF_8)
-        require(plain.size in 1..8192)
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, key(create = true))
-        require(cipher.iv.size == IV_BYTES)
-        cipher.updateAAD(aad(id))
         try {
+            require(plain.size in 1..8192)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.ENCRYPT_MODE, key(create = true))
+            require(cipher.iv.size == IV_BYTES)
+            cipher.updateAAD(aad(id))
             byteArrayOf(FORMAT) + cipher.iv + cipher.doFinal(plain)
         } finally {
             plain.fill(0)

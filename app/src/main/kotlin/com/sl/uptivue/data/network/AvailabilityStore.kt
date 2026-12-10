@@ -111,6 +111,11 @@ data class AvailabilityObservationRow(
     }
 }
 
+data class AvailabilityHistoryRows(
+    val contract: AvailabilityContractRow,
+    val observations: List<AvailabilityObservationRow>,
+)
+
 enum class AppendResult { RECORDED, FULL, CONTRACT_CHANGED }
 
 @Dao
@@ -123,6 +128,12 @@ abstract class AvailabilityDao {
 
     @Query("SELECT * FROM availability_observation WHERE contractId = :id ORDER BY sequence")
     abstract suspend fun observations(id: String): List<AvailabilityObservationRow>
+
+    @Transaction
+    open suspend fun historyRows(id: String): AvailabilityHistoryRows? {
+        val saved = contract(id) ?: return null
+        return AvailabilityHistoryRows(saved, observations(id))
+    }
 
     @Query("SELECT COUNT(*) FROM availability_observation")
     abstract suspend fun observationCount(): Int
@@ -223,8 +234,9 @@ class AvailabilityStore @Inject constructor(
     }
 
     suspend fun history(id: UUID): ContractHistory? = withContext(Dispatchers.IO) {
-        val row = dao.contract(id.toString()) ?: return@withContext null
-        val records = dao.observations(row.id)
+        val snapshot = dao.historyRows(id.toString()) ?: return@withContext null
+        val row = snapshot.contract
+        val records = snapshot.observations
         val rule = AvailabilityContract(id, row.revision, row.graceMillis)
         ContractHistory(records, AvailabilityReplay.replay(rule, records.map { it.evidence() }))
     }
