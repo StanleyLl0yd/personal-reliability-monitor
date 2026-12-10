@@ -13,3 +13,9 @@
 -keep class kotlinx.coroutines.** { *; }
 -keep class com.sl.uptivue.data.network.SavedAvailabilityContract { *; }
 -keep class com.sl.uptivue.data.network.ContractHistory { *; }
+-keep class com.sl.uptivue.data.network.HttpsProbe { *; }
+-keep class com.sl.uptivue.data.network.HttpsProbe$Companion { *; }
+-keep class com.sl.uptivue.data.network.ManualAvailabilityCheck { *; }
+-keep class com.sl.uptivue.data.network.ManualCheckResult { *; }
+-keep class com.sl.uptivue.data.network.DefaultNetworkObserver { *; }
+-keep class okhttp3.OkHttpClient$Builder { *; }
