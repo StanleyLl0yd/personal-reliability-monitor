@@ -204,7 +204,11 @@ private fun LazyListScope.settingsItems(
 
         SettingsState.Unavailable -> {
             item { Text(stringResource(R.string.settings_unavailable)) }
-            item { RetryAction(model::retrySettings) }
+            item {
+                OutlinedButton(onClick = model::retrySettings) {
+                    Text(stringResource(R.string.retry))
+                }
+            }
         }
 
         is SettingsState.Ready -> {
@@ -238,8 +242,13 @@ private fun LazyListScope.destinationItems(
             item { InfoCard(R.string.unavailable, R.string.no_monitoring) }
         }
 
-        Destination.DIAGNOSTICS -> diagnosticsItems(write, model)
-        Destination.HISTORY -> historyItems(history, write, model)
+        Destination.DIAGNOSTICS -> {
+            diagnosticsItems(write, model)
+        }
+
+        Destination.HISTORY -> {
+            historyItems(history, write, model)
+        }
     }
 }
 
@@ -279,7 +288,11 @@ private fun LazyListScope.historyItems(
 
         HistoryState.Unavailable -> {
             item { Text(stringResource(R.string.storage_unavailable)) }
-            item { RetryAction(model::retryHistory) }
+            item {
+                OutlinedButton(onClick = model::retryHistory) {
+                    Text(stringResource(R.string.retry))
+                }
+            }
         }
 
         is HistoryState.Ready -> {
@@ -296,12 +309,6 @@ private fun LazyListScope.historyItems(
             }
         }
     }
-}
-
-@Suppress("FunctionNaming")
-@Composable
-private fun RetryAction(action: () -> Unit) {
-    OutlinedButton(onClick = action) { Text(stringResource(R.string.retry)) }
 }
 
 @Suppress("FunctionNaming")

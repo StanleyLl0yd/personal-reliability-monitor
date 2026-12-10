@@ -71,8 +71,7 @@ class EvidenceViewModel
                     settings.theme
                         .map<ThemePreference?, SettingsState> {
                             if (it == null) SettingsState.Unavailable else SettingsState.Ready(it)
-                        }
-                        .onStart { emit(SettingsState.Loading) }
+                        }.onStart { emit(SettingsState.Loading) }
                         .catch { error ->
                             Log.w("UptivueSettings", "Read failed: " + error.javaClass.simpleName)
                             emit(SettingsState.Unavailable)
