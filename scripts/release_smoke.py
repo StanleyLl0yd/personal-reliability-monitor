@@ -40,7 +40,7 @@ def run_smoke(serial, guard=preflight, emulator_factory=Emulator):
             ):
                 raise ValueError("Release smoke assertions failed")
             emulator.stop()
-        for test_class, count in (("EvidenceStorageFailureTest", 2), ("ReleasePolicyTest", 1)):
+        for test_class, count in (("EvidenceStorageFailureTest", 3), ("ReleasePolicyTest", 1), ("SettingsStorageFailureTest", 1)):
             output = emulator.adb(
                 "shell", "am", "instrument", "-w", "-e", "class",
                 f"{APP}.{test_class}", RUNNER, timeout=120,

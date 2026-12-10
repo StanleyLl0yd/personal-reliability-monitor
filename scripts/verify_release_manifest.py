@@ -88,7 +88,8 @@ def verify_manifest(xml):
                 profile += 1
             else:
                 raise ValueError(f"Unexpected exported component: {component}")
-        require(not (node.tag == "provider" and node.get(A + "grantUriPermissions", "false") != "false"),
+        require(not (node.tag == "provider" and (node.get(A + "grantUriPermissions", "false") != "false"
+                                                 or node.findall("grant-uri-permission"))),
                 "Unexpected URI grant capability")
         components.append({"kind": node.tag, "name": component, "exported": exported == "true",
                            "permission": node.get(A + "permission")})

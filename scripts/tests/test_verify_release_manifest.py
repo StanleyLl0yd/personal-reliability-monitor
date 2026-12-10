@@ -46,6 +46,7 @@ class ManifestPolicyTest(unittest.TestCase):
     def test_export_and_uri_grants(self):
         for addition in ('<service android:name=".Unexpected" android:exported="true"/>',
                          '<provider android:name=".Unexpected" android:exported="false" android:grantUriPermissions="true"/>',
+                         '<provider android:name=".Unexpected" android:exported="false"><grant-uri-permission android:path="/x"/></provider>',
                          '<receiver android:name=".Unexpected"><intent-filter/></receiver>'):
             with self.assertRaises(ValueError):
                 verify_manifest(VALID.replace("</application>", addition + "</application>"))
