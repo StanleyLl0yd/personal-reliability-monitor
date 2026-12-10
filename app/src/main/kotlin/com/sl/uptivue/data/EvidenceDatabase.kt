@@ -2,17 +2,29 @@ package com.sl.uptivue.data
 
 import android.content.Context
 import android.os.SystemClock
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import com.sl.uptivue.core.evidence.EvidenceFactory
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.flow.Flow
+
+private const val TEST_RECORD_LIMIT = 100
 
 @Entity(tableName = "test_evidence", indices = [Index(value = ["evidenceId"], unique = true)])
 data class TestEvidenceRow(
@@ -29,7 +41,7 @@ data class TestEvidenceRow(
 
 @Dao
 abstract class TestEvidenceDao {
-    @Query("SELECT * FROM test_evidence ORDER BY sequence DESC LIMIT 100")
+    @Query("SELECT * FROM test_evidence ORDER BY sequence DESC LIMIT $TEST_RECORD_LIMIT")
     abstract fun history(): Flow<List<TestEvidenceRow>>
 
     @Query("SELECT COUNT(*) FROM test_evidence")
@@ -40,7 +52,7 @@ abstract class TestEvidenceDao {
 
     @Transaction
     open suspend fun record(row: TestEvidenceRow): Boolean {
-        if (count() >= 100) return false
+        if (count() >= TEST_RECORD_LIMIT) return false
         insert(row)
         return true
     }
@@ -59,8 +71,11 @@ abstract class EvidenceDatabase : RoomDatabase() {
 object EvidenceModule {
     @Provides
     @Singleton
-    fun database(@ApplicationContext context: Context): EvidenceDatabase =
-        Room.databaseBuilder(context, EvidenceDatabase::class.java, "evidence.db")
+    fun database(
+        @ApplicationContext context: Context,
+    ): EvidenceDatabase =
+        Room
+            .databaseBuilder(context, EvidenceDatabase::class.java, "evidence.db")
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
             .build()
 
@@ -69,25 +84,34 @@ object EvidenceModule {
 }
 
 @Singleton
-class EvidenceRepository @Inject constructor(private val dao: TestEvidenceDao) {
-    private val sessionId = UUID.randomUUID()
-    val history = dao.history()
+class EvidenceRepository
+    @Inject
+    constructor(
+        private val dao: TestEvidenceDao,
+    ) {
+        private val sessionId = UUID.randomUUID()
+        val history = dao.history()
 
-    suspend fun recordTest(): Boolean {
-        val evidence = EvidenceFactory.storageTest(
-            System.currentTimeMillis(), SystemClock.elapsedRealtime(), sessionId,
-        )
-        return dao.record(TestEvidenceRow(
-            evidenceId = evidence.id.toString(),
-            source = evidence.source.name,
-            provenance = evidence.provenance.name,
-            wallTimeMillis = evidence.wallTimeMillis,
-            elapsedRealtimeMillis = evidence.elapsedRealtimeMillis,
-            sessionId = evidence.sessionId.toString(),
-            outcome = evidence.outcome.name,
-            coverage = evidence.coverage.name,
-        ))
+        suspend fun recordTest(): Boolean {
+            val evidence =
+                EvidenceFactory.storageTest(
+                    System.currentTimeMillis(),
+                    SystemClock.elapsedRealtime(),
+                    sessionId,
+                )
+            return dao.record(
+                TestEvidenceRow(
+                    evidenceId = evidence.id.toString(),
+                    source = evidence.source.name,
+                    provenance = evidence.provenance.name,
+                    wallTimeMillis = evidence.wallTimeMillis,
+                    elapsedRealtimeMillis = evidence.elapsedRealtimeMillis,
+                    sessionId = evidence.sessionId.toString(),
+                    outcome = evidence.outcome.name,
+                    coverage = evidence.coverage.name,
+                ),
+            )
+        }
+
+        suspend fun deleteTests() = dao.deleteTests()
     }
-
-    suspend fun deleteTests() = dao.deleteTests()
-}

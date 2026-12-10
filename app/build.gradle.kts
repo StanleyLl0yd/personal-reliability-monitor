@@ -33,12 +33,16 @@ android {
     }
     val signingPath = providers.environmentVariable("UPTIVUE_CI_KEYSTORE").orNull
     val releasePropertiesPath = providers.environmentVariable("UPTIVUE_RELEASE_SIGNING_PROPERTIES").orNull
+    val ciBlackBox = providers.environmentVariable("UPTIVUE_CI_BLACKBOX").orNull == "true"
+    require(!ciBlackBox || (signingPath != null && releasePropertiesPath == null)) { "Black-box tests require disposable CI signing" }
     require(signingPath == null || releasePropertiesPath == null) { "Conflicting signing configuration" }
     signingConfigs {
         if (releasePropertiesPath != null) {
-            val properties = Properties().apply {
-                file(releasePropertiesPath).inputStream().use { load(it) }
-            }
+            val properties =
+                Properties().apply {
+                    file(releasePropertiesPath).inputStream().use { load(it) }
+                }
+
             fun required(name: String): String =
                 requireNotNull(properties.getProperty(name)?.takeIf { it.isNotEmpty() }) {
                     "Missing release signing input: $name"
@@ -66,7 +70,7 @@ android {
             isShrinkResources = true
             if (signingPath != null) {
                 signingConfig = signingConfigs.getByName("ciOnly")
-                proguardFiles("proguard-ci-instrumentation.pro")
+                if (!ciBlackBox) proguardFiles("proguard-ci-instrumentation.pro")
             }
             if (releasePropertiesPath != null) signingConfig = signingConfigs.getByName("official")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

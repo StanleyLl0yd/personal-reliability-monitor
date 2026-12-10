@@ -13,11 +13,11 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.map
 import java.io.InputStream
 import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.flow.map
 
 enum class ThemePreference { SYSTEM, LIGHT, DARK }
 
@@ -31,7 +31,10 @@ object SettingsSerializer : Serializer<AppSettings> {
             throw CorruptionException("Invalid settings data", error)
         }
 
-    override suspend fun writeTo(t: AppSettings, output: OutputStream) = t.writeTo(output)
+    override suspend fun writeTo(
+        t: AppSettings,
+        output: OutputStream,
+    ) = t.writeTo(output)
 }
 
 @Module
@@ -39,7 +42,9 @@ object SettingsSerializer : Serializer<AppSettings> {
 object SettingsModule {
     @Provides
     @Singleton
-    fun store(@ApplicationContext context: Context): DataStore<AppSettings> =
+    fun store(
+        @ApplicationContext context: Context,
+    ): DataStore<AppSettings> =
         DataStoreFactory.create(
             serializer = SettingsSerializer,
             produceFile = { context.dataStoreFile("settings.pb") },
@@ -47,22 +52,28 @@ object SettingsModule {
 }
 
 @Singleton
-class SettingsRepository @Inject constructor(private val store: DataStore<AppSettings>) {
-    val theme = store.data.map { settings ->
-        when (settings.theme) {
-            AppSettings.Theme.SYSTEM -> ThemePreference.SYSTEM
-            AppSettings.Theme.LIGHT -> ThemePreference.LIGHT
-            AppSettings.Theme.DARK -> ThemePreference.DARK
-            else -> null
-        }
-    }
+class SettingsRepository
+    @Inject
+    constructor(
+        private val store: DataStore<AppSettings>,
+    ) {
+        val theme =
+            store.data.map { settings ->
+                when (settings.theme) {
+                    AppSettings.Theme.SYSTEM -> ThemePreference.SYSTEM
+                    AppSettings.Theme.LIGHT -> ThemePreference.LIGHT
+                    AppSettings.Theme.DARK -> ThemePreference.DARK
+                    else -> null
+                }
+            }
 
-    suspend fun setTheme(theme: ThemePreference) {
-        val value = when (theme) {
-            ThemePreference.SYSTEM -> AppSettings.Theme.SYSTEM
-            ThemePreference.LIGHT -> AppSettings.Theme.LIGHT
-            ThemePreference.DARK -> AppSettings.Theme.DARK
+        suspend fun setTheme(theme: ThemePreference) {
+            val value =
+                when (theme) {
+                    ThemePreference.SYSTEM -> AppSettings.Theme.SYSTEM
+                    ThemePreference.LIGHT -> AppSettings.Theme.LIGHT
+                    ThemePreference.DARK -> AppSettings.Theme.DARK
+                }
+            store.updateData { it.toBuilder().setTheme(value).build() }
         }
-        store.updateData { it.toBuilder().setTheme(value).build() }
     }
-}
