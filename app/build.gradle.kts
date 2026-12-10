@@ -64,9 +64,12 @@ android {
             isDebuggable = false
             isMinifyEnabled = true
             isShrinkResources = true
-            if (signingPath != null) signingConfig = signingConfigs.getByName("ciOnly")
+            if (signingPath != null) {
+                signingConfig = signingConfigs.getByName("ciOnly")
+                proguardFiles("proguard-ci-instrumentation.pro", "proguard-ci-storage.pro")
+            }
             if (releasePropertiesPath != null) signingConfig = signingConfigs.getByName("official")
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }

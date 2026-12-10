@@ -1,0 +1,13 @@
+# White-box migration and Keystore tests access these shared classes across APKs.
+-keep class com.sl.uptivue.data.EvidenceDatabase { *; }
+-keep class com.sl.uptivue.data.TestEvidenceDao { *; }
+-keep class com.sl.uptivue.data.TestEvidenceRow { *; }
+-keep class com.sl.uptivue.data.network.Availability** { *; }
+-keep class com.sl.uptivue.data.network.EndpointCipher { *; }
+-keep class com.sl.uptivue.data.network.HttpsEndpoint** { *; }
+-keep class com.sl.uptivue.core.availability.** { *; }
+-keep class androidx.room.Room { *; }
+-keep class androidx.room.RoomDatabase { *; }
+-keep class androidx.room.RoomDatabase$Builder { *; }
+-keep class androidx.room.migration.Migration { *; }
+-keep class kotlinx.coroutines.** { *; }
