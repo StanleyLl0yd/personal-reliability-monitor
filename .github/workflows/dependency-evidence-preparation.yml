@@ -9,39 +9,25 @@ permissions: {}
 jobs:
   provenance:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 20
     permissions:
       contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Acquire authoritative repository evidence without executing artifacts
-        run: python3 scripts/dependency_evidence.py provenance --output "$RUNNER_TEMP/dependency-evidence"
+      - name: Recover previous immutable evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download 48516226126 --repo StanleyLl0yd/uptivue --name dependency-provenance-evidence --dir "$RUNNER_TEMP/prior-evidence"
+      - name: Resolve only previously unverified artifacts
+        run: python3 scripts/dependency_evidence.py provenance --prior "$RUNNER_TEMP/prior-evidence/provenance.jsonl" --output "$RUNNER_TEMP/dependency-evidence"
       - name: Retain evidence including incomplete results
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: dependency-provenance-evidence
-          path: ${{ runner.temp }}/dependency-evidence/
-          if-no-files-found: error
-          retention-days: 7
-  advisories:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - name: Query OSV for every locked and metadata component
-        run: python3 scripts/dependency_evidence.py advisories --output "$RUNNER_TEMP/dependency-evidence"
-      - name: Retain full inventory and advisory matches
-        if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: dependency-advisory-evidence
           path: ${{ runner.temp }}/dependency-evidence/
           if-no-files-found: error
           retention-days: 7

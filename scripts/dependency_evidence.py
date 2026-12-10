@@ -130,13 +130,58 @@ def reacquire(url):
         return digest.hexdigest(), response.geturl(), size
 
 
-def inspect_artifact(row):
-    relative = source_path(row["coordinate"], row["artifact"])
+def resolve_module_filename(row, artifacts):
+    coordinate = row["coordinate"]
+    module_name = coordinate[1] + "-" + coordinate[2] + ".module"
+    expected = [entry["expected"] for entry in artifacts if
+                entry["metadata"] == row["metadata"] and entry["coordinate"] == coordinate
+                and entry["artifact"] == module_name]
+    if len(expected) != 1 or len(expected[0]) != 1:
+        raise ValueError("No unique frozen module metadata hash")
+    for root in roots(coordinate[0]):
+        url = root + source_path(coordinate, module_name)
+        try:
+            with open_source(url) as response:
+                raw = response.read(MAX_JSON + 1)
+            if len(raw) > MAX_JSON or hashlib.sha256(raw).hexdigest() != expected[0][0]:
+                raise ValueError("Module metadata does not match frozen baseline")
+            module = json.loads(raw)
+            matches = set()
+            for variant in module.get("variants", []):
+                for file in variant.get("files", []):
+                    if file.get("name") != row["artifact"]:
+                        continue
+                    filename = safe_segment(file["url"])
+                    if file.get("sha256") and file["sha256"] not in row["expected"]:
+                        raise ValueError("Module artifact digest disagrees with baseline")
+                    matches.add(filename)
+            if len(matches) != 1:
+                raise ValueError("No unique module file mapping")
+            return matches.pop(), url, expected[0][0]
+        except urllib.error.HTTPError as error:
+            if error.code not in (404, 410):
+                raise
+    raise ValueError("Module metadata unavailable")
+
+
+def inspect_artifact(row, artifacts=(), resolve_name=False):
     result = dict(row)
+    filename = row["artifact"]
+    if resolve_name and filename.endswith(".aar"):
+        try:
+            filename, module_url, module_hash = resolve_module_filename(row, artifacts)
+            result.update({"resolved_filename": filename, "module_source": module_url, "module_sha256": module_hash})
+        except (OSError, ValueError, KeyError) as error:
+            return result | {"status": "unavailable", "reason": "Module mapping: " + type(error).__name__}
+    relative = source_path(row["coordinate"], filename)
     for root in roots(row["coordinate"][0]):
         url = root + relative
         try:
-            checksum = published_checksum(url)
+            try:
+                checksum = published_checksum(url)
+            except ValueError:
+                checksum = None
+                result["checksum_note"] = "Invalid sidecar format; require independently downloaded bytes"
             if checksum is not None:
                 actual, source = checksum
                 method = "publisher-repository-sha256"
@@ -208,6 +253,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("inventory", "provenance", "advisories"))
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--prior", type=Path)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     components, artifacts = inventory()
@@ -219,9 +265,29 @@ def main():
         return 0 if scan_advisories(components, args.output) else 1
     if args.mode == "provenance":
         counts = {}
+        prior = {}
+        if args.prior:
+            raw = args.prior.read_bytes()
+            if hashlib.sha256(raw).hexdigest() != "0cbeb7a0260f25ab488df48843b5ec112621683fc21245fc3f218e15a69cc3b3":
+                raise ValueError("Unexpected prior evidence SHA-256")
+            previous = [json.loads(line) for line in raw.splitlines()]
+            if len(previous) != len(artifacts):
+                raise ValueError("Prior evidence inventory length mismatch")
+            for row, record in zip(artifacts, previous):
+                canonical = json.loads(json.dumps(row))
+                if any(record.get(key) != value for key, value in canonical.items()):
+                    raise ValueError("Prior evidence differs from frozen inventory")
+                if record["status"] == "match" and record["expected"] == [record["actual"]]:
+                    prior[(row["metadata"], tuple(row["coordinate"]), row["artifact"])] = record
+            print("Reusing verified artifact comparisons:", len(prior), flush=True)
+
+        def evaluate(row):
+            key = (row["metadata"], tuple(row["coordinate"]), row["artifact"])
+            return prior[key] if key in prior else inspect_artifact(row, artifacts, resolve_name=bool(args.prior))
+
         with (args.output / "provenance.jsonl").open("w", encoding="utf-8") as stream:
             with ThreadPoolExecutor(max_workers=4) as pool:
-                for index, result in enumerate(pool.map(inspect_artifact, artifacts), 1):
+                for index, result in enumerate(pool.map(evaluate, artifacts), 1):
                     stream.write(json.dumps(result) + "\n")
                     stream.flush()
                     status = result["status"]
