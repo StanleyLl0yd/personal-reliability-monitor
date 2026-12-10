@@ -103,4 +103,5 @@
     <string name="network_ethernet">Ethernet</string>
     <string name="network_vpn">VPN</string>
     <string name="network_other">Other</string>
+    <string name="network_overlapping_observations">Check intervals overlap. Their observations are retained, but they cannot confirm the expectation or recovery.</string>
 </resources>

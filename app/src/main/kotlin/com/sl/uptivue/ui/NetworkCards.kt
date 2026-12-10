@@ -36,6 +36,9 @@ fun LazyListScope.networkOverview(state: NetworkUiState) {
             } else {
                 Text(contract.address ?: stringResource(R.string.network_endpoint_unavailable))
                 Text(stringResource(R.string.network_last_result, stringResource(latest.outcome.label())))
+                if (latest.limitation == AssessmentLimitation.OVERLAPPING_OBSERVATIONS) {
+                    Text(stringResource(R.string.network_overlapping_observations))
+                }
                 Text(formatTime(latest.latest.completedWallMillis))
                 state.history?.records?.lastOrNull()?.let { ObservedPath(it) }
                 Text(stringResource(R.string.network_unresolved, state.history?.timeline?.incidents?.count { it.recovery == null } ?: 0))
@@ -106,6 +109,9 @@ fun LazyListScope.networkDiagnostics(state: NetworkUiState, model: AvailabilityV
             NetworkStatus(state)
             state.history?.timeline?.latest?.let { latest ->
                 Text(stringResource(R.string.network_last_result, stringResource(latest.outcome.label())))
+                if (latest.limitation == AssessmentLimitation.OVERLAPPING_OBSERVATIONS) {
+                    Text(stringResource(R.string.network_overlapping_observations))
+                }
                 Text(formatTime(latest.latest.completedWallMillis))
                 Text(resultDescription(latest.latest.outcome))
                 latest.latest.scopeGap?.let { Text(stringResource(R.string.network_scope_gap, stringResource(it.label()))) }

@@ -8,4 +8,6 @@ class AvailabilityReplayTest {
     @Test fun independentPaths() = AvailabilityReplayCases.independentPathsAndRepeatIncident()
     @Test fun ordering() = AvailabilityReplayCases.oldDuplicatesAndOutOfOrderAreIgnored()
     @Test fun pathContext() = AvailabilityReplayCases.pathEpochRequiresObservedCallbackContext()
+    @Test fun overlappingSuccessAfterFurtherFailureCannotCloseIncident() =
+        AvailabilityReplayCases.overlappingSuccessAfterFurtherFailureCannotCloseIncident()
 }

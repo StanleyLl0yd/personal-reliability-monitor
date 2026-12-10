@@ -106,7 +106,23 @@ object AvailabilityCases {
         val unknown = assess(probe(3, 3000, ProbeOutcome.Unobserved(CoverageGap.CANCELLED)), violation)
         check(!AvailabilityEvaluator.verifiesRecovery(contract, violation, unknown))
         val concurrent = assess(probe(3, 3000, success).copy(startedElapsedMillis = 1500), violation)
+        check(concurrent.outcome == ContractOutcome.UNKNOWN)
+        check(concurrent.limitation == AssessmentLimitation.OVERLAPPING_OBSERVATIONS)
         check(!AvailabilityEvaluator.verifiesRecovery(contract, violation, concurrent))
+    }
+
+    fun overlappingFailuresDoNotAdvanceGrace() {
+        val first = assess(probe(1, 1000).copy(startedElapsedMillis = 500))
+        val overlapping = probe(2, 2500).copy(startedElapsedMillis = 900)
+        val unknown = assess(overlapping, first)
+        check(unknown.outcome == ContractOutcome.UNKNOWN)
+        check(unknown.limitation == AssessmentLimitation.OVERLAPPING_OBSERVATIONS)
+        check(unknown.latest == overlapping && unknown.anchor == null)
+        val later = assess(probe(3, 3000), unknown)
+        check(later.outcome == ContractOutcome.GRACE_PENDING)
+        check(later.anchor?.evidenceId == later.latest.id)
+        val complete = assess(probe(4, 4000), later)
+        check(complete.outcome == ContractOutcome.CONFIRMED_VIOLATION)
     }
 
     fun foreignRevisionAndInvalidEvidenceRejected() {
@@ -129,6 +145,7 @@ object AvailabilityCases {
         httpStatusIsAnObservedExpectationNotACausalClaim()
         duplicateAndOutOfOrderEvidenceDoNotAdvanceGrace()
         recoveryRequiresLaterComparableObservedSuccess()
+        overlappingFailuresDoNotAdvanceGrace()
         foreignRevisionAndInvalidEvidenceRejected()
     }
 }

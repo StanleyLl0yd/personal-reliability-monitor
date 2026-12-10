@@ -12,4 +12,5 @@ class AvailabilityEvaluatorTest {
     @Test fun ordering() = AvailabilityCases.duplicateAndOutOfOrderEvidenceDoNotAdvanceGrace()
     @Test fun recovery() = AvailabilityCases.recoveryRequiresLaterComparableObservedSuccess()
     @Test fun validation() = AvailabilityCases.foreignRevisionAndInvalidEvidenceRejected()
+    @Test fun overlappingFailuresDoNotAdvanceGrace() = AvailabilityCases.overlappingFailuresDoNotAdvanceGrace()
 }

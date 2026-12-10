@@ -46,6 +46,19 @@ object AvailabilityReplayCases {
         check(timeline.incidents[1].confirmation.latest.context == vpn)
     }
 
+    fun overlappingSuccessAfterFurtherFailureCannotCloseIncident() {
+        val records = listOf(
+            probe(1, 0), probe(2, 100), probe(3, 300).copy(startedElapsedMillis = 200),
+            probe(4, 400, success).copy(startedElapsedMillis = 250),
+        )
+        val timeline = AvailabilityReplay.replay(rule, records)
+        check(timeline.latest?.outcome == ContractOutcome.UNKNOWN)
+        check(timeline.latest?.limitation == AssessmentLimitation.OVERLAPPING_OBSERVATIONS)
+        check(timeline.incidents.single().recovery == null)
+        val later = probe(5, 500, success)
+        check(AvailabilityReplay.replay(rule, records + later).incidents.single().recovery == later)
+    }
+
     fun oldDuplicatesAndOutOfOrderAreIgnored() {
         val first = probe(1, 0)
         val second = probe(2, 50)
@@ -90,6 +103,7 @@ object AvailabilityReplayCases {
         deduplicatesViolationsAndKeepsEvidence()
         unknownAndDifferentPathDoNotResolveIncident()
         independentPathsAndRepeatIncident()
+        overlappingSuccessAfterFurtherFailureCannotCloseIncident()
         oldDuplicatesAndOutOfOrderAreIgnored()
         pathEpochRequiresObservedCallbackContext()
     }

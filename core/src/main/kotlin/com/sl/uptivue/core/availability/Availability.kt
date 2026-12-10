@@ -55,10 +55,13 @@ data class FailureAnchor internal constructor(
     val context: ProbeContext,
 )
 
+enum class AssessmentLimitation { OVERLAPPING_OBSERVATIONS }
+
 data class AvailabilityAssessment internal constructor(
     val latest: ProbeEvidence,
     val outcome: ContractOutcome,
     val anchor: FailureAnchor?,
+    val limitation: AssessmentLimitation? = null,
 )
 
 enum class IgnoreReason { DUPLICATE, OUT_OF_ORDER }
@@ -69,7 +72,7 @@ sealed interface AssessmentResult {
 }
 
 object AvailabilityEvaluator {
-    const val RULE_VERSION = 1
+    const val RULE_VERSION = 2
 
     fun evaluate(
         contract: AvailabilityContract,
@@ -88,8 +91,18 @@ object AvailabilityEvaluator {
                 return AssessmentResult.Ignored(IgnoreReason.OUT_OF_ORDER)
             }
         }
-        fun accepted(outcome: ContractOutcome, anchor: FailureAnchor? = null) =
-            AssessmentResult.Accepted(AvailabilityAssessment(current, outcome, anchor))
+        fun accepted(
+            outcome: ContractOutcome,
+            anchor: FailureAnchor? = null,
+            limitation: AssessmentLimitation? = null,
+        ) = AssessmentResult.Accepted(AvailabilityAssessment(current, outcome, anchor, limitation))
+
+        if (previous != null &&
+            current.context.sessionId == previous.latest.context.sessionId &&
+            current.startedElapsedMillis < previous.latest.completedElapsedMillis
+        ) {
+            return accepted(ContractOutcome.UNKNOWN, limitation = AssessmentLimitation.OVERLAPPING_OBSERVATIONS)
+        }
 
         if (current.scopeGap != null || current.outcome is ProbeOutcome.Unobserved || current.context.pathToken == null) {
             return accepted(ContractOutcome.UNKNOWN)
