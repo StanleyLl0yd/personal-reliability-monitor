@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+private const val FLOW_STOP_TIMEOUT_MS = 5_000L
+
 sealed interface HistoryState {
     data object Loading : HistoryState
 
@@ -60,20 +62,22 @@ class EvidenceViewModel
                         .map<List<TestEvidenceRow>, HistoryState> { HistoryState.Ready(it) }
                         .onStart { emit(HistoryState.Loading) }
                         .catch { emit(HistoryState.Unavailable) }
-                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HistoryState.Loading)
+                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(FLOW_STOP_TIMEOUT_MS), HistoryState.Loading)
 
         private val settingsAttempt = MutableStateFlow(0)
         val settingsState: StateFlow<SettingsState> =
             settingsAttempt
                 .flatMapLatest {
                     settings.theme
-                        .map<ThemePreference?, SettingsState> { if (it == null) SettingsState.Unavailable else SettingsState.Ready(it) }
+                        .map<ThemePreference?, SettingsState> {
+                            if (it == null) SettingsState.Unavailable else SettingsState.Ready(it)
+                        }
                         .onStart { emit(SettingsState.Loading) }
                         .catch { error ->
                             Log.w("UptivueSettings", "Read failed: " + error.javaClass.simpleName)
                             emit(SettingsState.Unavailable)
                         }
-                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState.Loading)
+                }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(FLOW_STOP_TIMEOUT_MS), SettingsState.Loading)
 
         private val _settingsSaving = MutableStateFlow(false)
         val settingsSaving = _settingsSaving.asStateFlow()
@@ -88,6 +92,8 @@ class EvidenceViewModel
             settingsAttempt.value += 1
         }
 
+        // Fail closed at the UI boundary; cancellation still propagates.
+        @Suppress("TooGenericExceptionCaught")
         fun setTheme(theme: ThemePreference) {
             if (_settingsSaving.value || settingsState.value !is SettingsState.Ready) return
             _settingsSaving.value = true

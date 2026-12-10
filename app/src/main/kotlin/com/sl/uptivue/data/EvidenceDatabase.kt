@@ -24,6 +24,8 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
+private const val TEST_RECORD_LIMIT = 100
+
 @Entity(tableName = "test_evidence", indices = [Index(value = ["evidenceId"], unique = true)])
 data class TestEvidenceRow(
     @PrimaryKey(autoGenerate = true) val sequence: Long = 0,
@@ -39,7 +41,7 @@ data class TestEvidenceRow(
 
 @Dao
 abstract class TestEvidenceDao {
-    @Query("SELECT * FROM test_evidence ORDER BY sequence DESC LIMIT 100")
+    @Query("SELECT * FROM test_evidence ORDER BY sequence DESC LIMIT $TEST_RECORD_LIMIT")
     abstract fun history(): Flow<List<TestEvidenceRow>>
 
     @Query("SELECT COUNT(*) FROM test_evidence")
@@ -50,7 +52,7 @@ abstract class TestEvidenceDao {
 
     @Transaction
     open suspend fun record(row: TestEvidenceRow): Boolean {
-        if (count() >= 100) return false
+        if (count() >= TEST_RECORD_LIMIT) return false
         insert(row)
         return true
     }

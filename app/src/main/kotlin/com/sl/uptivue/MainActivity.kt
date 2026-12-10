@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -38,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sl.uptivue.data.TestEvidenceRow
 import com.sl.uptivue.data.ThemePreference
 import com.sl.uptivue.ui.EvidenceViewModel
 import com.sl.uptivue.ui.HistoryState
@@ -78,30 +80,44 @@ private fun ThemePreference.title(): Int =
         ThemePreference.DARK -> R.string.dark_theme
     }
 
+private const val LIGHT_PRIMARY = 0xFF2856B8
+private const val LIGHT_SECONDARY = 0xFF087F76
+private const val LIGHT_BACKGROUND = 0xFFF4F7FB
+private const val LIGHT_TEXT = 0xFF152337
+private const val LIGHT_MUTED = 0xFF52647A
+private const val DARK_PRIMARY = 0xFF8CACFF
+private const val DARK_ON_PRIMARY = 0xFF102349
+private const val DARK_SECONDARY = 0xFF5ED9BC
+private const val DARK_BACKGROUND = 0xFF101722
+private const val DARK_SURFACE = 0xFF1B2839
+private const val DARK_TEXT = 0xFFE5EDF8
+private const val DARK_MUTED = 0xFF94A3B8
+
 private val light =
     lightColorScheme(
-        primary = Color(0xFF2856B8),
+        primary = Color(LIGHT_PRIMARY),
         onPrimary = Color.White,
-        secondary = Color(0xFF087F76),
-        background = Color(0xFFF4F7FB),
+        secondary = Color(LIGHT_SECONDARY),
+        background = Color(LIGHT_BACKGROUND),
         surface = Color.White,
-        onSurface = Color(0xFF152337),
-        onBackground = Color(0xFF152337),
-        onSurfaceVariant = Color(0xFF52647A),
-    )
-private val dark =
-    darkColorScheme(
-        primary = Color(0xFF8CACFF),
-        onPrimary = Color(0xFF102349),
-        secondary = Color(0xFF5ED9BC),
-        background = Color(0xFF101722),
-        surface = Color(0xFF1B2839),
-        onSurface = Color(0xFFE5EDF8),
-        onBackground = Color(0xFFE5EDF8),
-        onSurfaceVariant = Color(0xFF94A3B8),
+        onSurface = Color(LIGHT_TEXT),
+        onBackground = Color(LIGHT_TEXT),
+        onSurfaceVariant = Color(LIGHT_MUTED),
     )
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val dark =
+    darkColorScheme(
+        primary = Color(DARK_PRIMARY),
+        onPrimary = Color(DARK_ON_PRIMARY),
+        secondary = Color(DARK_SECONDARY),
+        background = Color(DARK_BACKGROUND),
+        surface = Color(DARK_SURFACE),
+        onSurface = Color(DARK_TEXT),
+        onBackground = Color(DARK_TEXT),
+        onSurfaceVariant = Color(DARK_MUTED),
+    )
+
+@Suppress("FunctionNaming")
 @Composable
 private fun Uptivue(model: EvidenceViewModel) {
     var destination by rememberSaveable { mutableStateOf(Destination.OVERVIEW) }
@@ -115,28 +131,10 @@ private fun Uptivue(model: EvidenceViewModel) {
     val darkTheme = theme == ThemePreference.DARK || (theme == ThemePreference.SYSTEM && isSystemInDarkTheme())
     MaterialTheme(colorScheme = if (darkTheme) dark else light) {
         Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = { Text(if (settings) stringResource(R.string.settings) else stringResource(R.string.app_name)) },
-                    actions = {
-                        TextButton(onClick = { settings = !settings }) {
-                            Text(stringResource(if (settings) R.string.back else R.string.settings))
-                        }
-                    },
-                )
-            },
+            topBar = { UptivueTopBar(settings) { settings = !settings } },
             bottomBar = {
                 if (!settings) {
-                    NavigationBar {
-                        Destination.entries.forEach { item ->
-                            NavigationBarItem(
-                                selected = item == destination,
-                                onClick = { destination = item },
-                                icon = { Text(item.symbol) },
-                                label = { Text(stringResource(item.title)) },
-                            )
-                        }
-                    }
+                    DestinationNavigation(destination) { destination = it }
                 }
             },
         ) { padding ->
@@ -146,112 +144,184 @@ private fun Uptivue(model: EvidenceViewModel) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (settings) {
-                    item { Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleLarge) }
-                    when (settingsState) {
-                        SettingsState.Loading -> {
-                            item { Text(stringResource(R.string.working)) }
-                        }
-
-                        SettingsState.Unavailable -> {
-                            item { Text(stringResource(R.string.settings_unavailable)) }
-                            item { OutlinedButton(onClick = model::retrySettings) { Text(stringResource(R.string.retry)) } }
-                        }
-
-                        is SettingsState.Ready -> {
-                            items(ThemePreference.entries) { mode ->
-                                FilterChip(
-                                    selected = theme == mode,
-                                    enabled = !settingsSaving,
-                                    onClick = { model.setTheme(mode) },
-                                    label = { Text(stringResource(mode.title())) },
-                                )
-                            }
-                        }
-                    }
-                    if (settingsWriteFailed) item { Text(stringResource(R.string.settings_save_failed)) }
+                    settingsItems(settingsState, settingsSaving, settingsWriteFailed, model)
                 } else {
-                    item { Text(stringResource(destination.title), style = MaterialTheme.typography.headlineSmall) }
-                    when (destination) {
-                        Destination.OVERVIEW -> {
-                            item { InfoCard(R.string.coverage_unknown, R.string.no_monitoring) }
-                            item { InfoCard(R.string.local_only, R.string.foundation_description) }
-                        }
-
-                        Destination.CONTRACTS, Destination.INCIDENTS -> {
-                            item { InfoCard(R.string.unavailable, R.string.no_monitoring) }
-                        }
-
-                        Destination.DIAGNOSTICS -> {
-                            item { InfoCard(R.string.storage_test, R.string.test_explanation) }
-                            item {
-                                Button(enabled = write != WriteState.BUSY, onClick = model::record) {
-                                    Text(stringResource(R.string.record_test))
-                                }
-                            }
-                            item {
-                                val status =
-                                    when (write) {
-                                        WriteState.IDLE -> R.string.test_idle
-                                        WriteState.BUSY -> R.string.working
-                                        WriteState.RECORDED -> R.string.test_recorded
-                                        WriteState.FULL -> R.string.test_full
-                                        WriteState.DELETED -> R.string.tests_deleted
-                                        WriteState.FAILED -> R.string.storage_unavailable
-                                    }
-                                Text(stringResource(status))
-                            }
-                        }
-
-                        Destination.HISTORY -> {
-                            item { Text(stringResource(R.string.test_explanation)) }
-                            when (val state = history) {
-                                HistoryState.Loading -> {
-                                    item { Text(stringResource(R.string.working)) }
-                                }
-
-                                HistoryState.Unavailable -> {
-                                    item { Text(stringResource(R.string.storage_unavailable)) }
-                                    item { OutlinedButton(onClick = model::retryHistory) { Text(stringResource(R.string.retry)) } }
-                                }
-
-                                is HistoryState.Ready -> {
-                                    if (state.rows.isEmpty()) {
-                                        item { Text(stringResource(R.string.no_tests)) }
-                                    } else {
-                                        item {
-                                            OutlinedButton(enabled = write != WriteState.BUSY, onClick = model::delete) {
-                                                Text(stringResource(R.string.delete_tests))
-                                            }
-                                        }
-                                        if (write == WriteState.FAILED) item { Text(stringResource(R.string.storage_unavailable)) }
-                                        items(state.rows, key = { it.evidenceId }) { row ->
-                                            Card {
-                                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                    Text(
-                                                        stringResource(R.string.storage_test),
-                                                        style = MaterialTheme.typography.titleMedium,
-                                                    )
-                                                    val time =
-                                                        DateTimeFormatter
-                                                            .ofLocalizedDateTime(FormatStyle.MEDIUM)
-                                                            .withZone(ZoneId.systemDefault())
-                                                            .format(Instant.ofEpochMilli(row.wallTimeMillis))
-                                                    Text(time)
-                                                    Text(stringResource(R.string.point_coverage))
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    destinationItems(destination, history, write, model)
                 }
             }
         }
     }
 }
 
+@Suppress("FunctionNaming")
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun UptivueTopBar(
+    settings: Boolean,
+    toggleSettings: () -> Unit,
+) {
+    TopAppBar(
+        title = {
+            Text(stringResource(if (settings) R.string.settings else R.string.app_name))
+        },
+        actions = {
+            TextButton(onClick = toggleSettings) {
+                Text(stringResource(if (settings) R.string.back else R.string.settings))
+            }
+        },
+    )
+}
+
+@Suppress("FunctionNaming")
+@Composable
+private fun DestinationNavigation(
+    destination: Destination,
+    select: (Destination) -> Unit,
+) {
+    NavigationBar {
+        Destination.entries.forEach { item ->
+            NavigationBarItem(
+                selected = item == destination,
+                onClick = { select(item) },
+                icon = { Text(item.symbol) },
+                label = { Text(stringResource(item.title)) },
+            )
+        }
+    }
+}
+
+private fun LazyListScope.settingsItems(
+    state: SettingsState,
+    saving: Boolean,
+    writeFailed: Boolean,
+    model: EvidenceViewModel,
+) {
+    item { Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleLarge) }
+    when (state) {
+        SettingsState.Loading -> {
+            item { Text(stringResource(R.string.working)) }
+        }
+
+        SettingsState.Unavailable -> {
+            item { Text(stringResource(R.string.settings_unavailable)) }
+            item { RetryAction(model::retrySettings) }
+        }
+
+        is SettingsState.Ready -> {
+            items(ThemePreference.entries) { mode ->
+                FilterChip(
+                    selected = state.theme == mode,
+                    enabled = !saving,
+                    onClick = { model.setTheme(mode) },
+                    label = { Text(stringResource(mode.title())) },
+                )
+            }
+        }
+    }
+    if (writeFailed) item { Text(stringResource(R.string.settings_save_failed)) }
+}
+
+private fun LazyListScope.destinationItems(
+    destination: Destination,
+    history: HistoryState,
+    write: WriteState,
+    model: EvidenceViewModel,
+) {
+    item { Text(stringResource(destination.title), style = MaterialTheme.typography.headlineSmall) }
+    when (destination) {
+        Destination.OVERVIEW -> {
+            item { InfoCard(R.string.coverage_unknown, R.string.no_monitoring) }
+            item { InfoCard(R.string.local_only, R.string.foundation_description) }
+        }
+
+        Destination.CONTRACTS, Destination.INCIDENTS -> {
+            item { InfoCard(R.string.unavailable, R.string.no_monitoring) }
+        }
+
+        Destination.DIAGNOSTICS -> diagnosticsItems(write, model)
+        Destination.HISTORY -> historyItems(history, write, model)
+    }
+}
+
+private fun LazyListScope.diagnosticsItems(
+    write: WriteState,
+    model: EvidenceViewModel,
+) {
+    item { InfoCard(R.string.storage_test, R.string.test_explanation) }
+    item {
+        Button(enabled = write != WriteState.BUSY, onClick = model::record) {
+            Text(stringResource(R.string.record_test))
+        }
+    }
+    item { Text(stringResource(write.title())) }
+}
+
+private fun WriteState.title(): Int =
+    when (this) {
+        WriteState.IDLE -> R.string.test_idle
+        WriteState.BUSY -> R.string.working
+        WriteState.RECORDED -> R.string.test_recorded
+        WriteState.FULL -> R.string.test_full
+        WriteState.DELETED -> R.string.tests_deleted
+        WriteState.FAILED -> R.string.storage_unavailable
+    }
+
+private fun LazyListScope.historyItems(
+    state: HistoryState,
+    write: WriteState,
+    model: EvidenceViewModel,
+) {
+    item { Text(stringResource(R.string.test_explanation)) }
+    when (state) {
+        HistoryState.Loading -> {
+            item { Text(stringResource(R.string.working)) }
+        }
+
+        HistoryState.Unavailable -> {
+            item { Text(stringResource(R.string.storage_unavailable)) }
+            item { RetryAction(model::retryHistory) }
+        }
+
+        is HistoryState.Ready -> {
+            if (state.rows.isEmpty()) {
+                item { Text(stringResource(R.string.no_tests)) }
+            } else {
+                item {
+                    OutlinedButton(enabled = write != WriteState.BUSY, onClick = model::delete) {
+                        Text(stringResource(R.string.delete_tests))
+                    }
+                }
+                if (write == WriteState.FAILED) item { Text(stringResource(R.string.storage_unavailable)) }
+                items(state.rows, key = { it.evidenceId }) { row -> HistoryRowCard(row) }
+            }
+        }
+    }
+}
+
+@Suppress("FunctionNaming")
+@Composable
+private fun RetryAction(action: () -> Unit) {
+    OutlinedButton(onClick = action) { Text(stringResource(R.string.retry)) }
+}
+
+@Suppress("FunctionNaming")
+@Composable
+private fun HistoryRowCard(row: TestEvidenceRow) {
+    Card {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.storage_test), style = MaterialTheme.typography.titleMedium)
+            val time =
+                DateTimeFormatter
+                    .ofLocalizedDateTime(FormatStyle.MEDIUM)
+                    .withZone(ZoneId.systemDefault())
+                    .format(Instant.ofEpochMilli(row.wallTimeMillis))
+            Text(time)
+            Text(stringResource(R.string.point_coverage))
+        }
+    }
+}
+
+@Suppress("FunctionNaming")
 @Composable
 private fun InfoCard(
     title: Int,
