@@ -2,7 +2,17 @@ package com.sl.uptivue.data
 
 import android.content.Context
 import android.os.SystemClock
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import com.sl.uptivue.core.evidence.EvidenceFactory
 import dagger.Module
 import dagger.Provides

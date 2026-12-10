@@ -24,7 +24,17 @@ jobs:
       - name: Verify wrapper
         run: echo "b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
       - name: Resolve candidate tool metadata without executing analyzer
-        run: ./gradlew --no-daemon -p tools/static-analysis --write-locks --write-verification-metadata sha256 resolveStaticTools
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if ./gradlew --no-daemon -p tools/static-analysis --write-locks --write-verification-metadata sha256 resolveStaticTools 2>&1 | tee "$RUNNER_TEMP/detekt-resolution.log"; then
+              exit 0
+            fi
+            if [[ "$attempt" == 3 ]] || ! grep -Fq 'Received status code 429' "$RUNNER_TEMP/detekt-resolution.log"; then
+              exit 1
+            fi
+            sleep "$((attempt * 15))"
+          done
       - name: Expose tool metadata and locks
         run: |
           for file in tools/static-analysis/gradle/verification-metadata.xml tools/static-analysis/gradle.lockfile; do
@@ -46,5 +56,14 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Check tracked Kotlin sources
-        run: bash scripts/ktlint_check.sh
+      - name: Generate formatting candidate on isolated checkout
+        run: bash scripts/ktlint_check.sh --candidate-format
+      - name: Expose changed Kotlin sources for review
+        if: always()
+        run: |
+          git diff --stat
+          while IFS= read -r -d '' file; do
+            echo "BEGIN_FORMATTED $file"
+            cat "$file"
+            printf '\nEND_FORMATTED %s\n' "$file"
+          done < <(git diff --name-only -z -- '*.kt' '*.kts')

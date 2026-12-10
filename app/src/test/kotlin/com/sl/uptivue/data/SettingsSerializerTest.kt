@@ -5,7 +5,7 @@ import com.sl.uptivue.settings.AppSettings
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.runBlocking
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SettingsSerializerTest {
