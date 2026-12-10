@@ -27,7 +27,7 @@ def tap_bounds(root, label):
     targets = set()
     for node in find_nodes(root, label):
         while node is not None and node.get("package") == APP:
-            if node.get("clickable") == "true" and node.get("enabled") == "true":
+            if (node.get("clickable") == "true" or node.get("checkable") == "true") and node.get("enabled") == "true":
                 bounds = BOUNDS.fullmatch(node.get("bounds", ""))
                 if bounds:
                     x1, y1, x2, y2 = map(int, bounds.groups())
@@ -46,7 +46,7 @@ def selected(root, label):
         while node is not None and node.get("package") == APP:
             if node.get("selected") == "true" or node.get("checked") == "true":
                 return True
-            if node.get("clickable") == "true":
+            if node.get("clickable") == "true" or node.get("checkable") == "true":
                 break
             node = parents.get(node)
     return False
@@ -57,6 +57,7 @@ class Emulator:
         if os.environ.get("GITHUB_ACTIONS") != "true" or not re.fullmatch(r"emulator-\d+", serial):
             raise ValueError("This destructive smoke test is restricted to a GitHub Actions emulator")
         self.serial = serial
+        self.last_snapshot = None
         if self.adb("shell", "getprop", "ro.kernel.qemu").strip() != "1":
             raise ValueError("Emulator property required")
 
@@ -69,7 +70,8 @@ class Emulator:
     def snapshot(self):
         self.adb("shell", "rm", "-f", DUMP)
         self.adb("shell", "uiautomator", "dump", DUMP, timeout=15)
-        return ET.fromstring(self.adb("shell", "cat", DUMP))
+        self.last_snapshot = ET.fromstring(self.adb("shell", "cat", DUMP))
+        return self.last_snapshot
 
     def wait(self, predicate, description, timeout=30):
         deadline = time.monotonic() + timeout
@@ -81,6 +83,13 @@ class Emulator:
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ET.ParseError):
                 pass
             time.sleep(0.5)
+        if self.last_snapshot is not None:
+            for node in self.last_snapshot.iter("node"):
+                if node.get("package") == APP:
+                    print("Synthetic UI node:", {key: node.get(key) for key in (
+                        "text", "content-desc", "class", "bounds", "clickable", "checkable",
+                        "checked", "selected", "enabled",
+                    )}, file=sys.stderr)
         raise ValueError(f"UI assertion timed out: {description}")
 
     def expect(self, label):
@@ -118,12 +127,15 @@ class Emulator:
         self.expect("Test record saved.")
         self.tap("History")
         self.expect("One test record; no monitoring coverage.")
+        print("PASS: synthetic record creation and visible history", flush=True)
         self.tap("Settings")
+        self.expect("Appearance")
         self.tap("Dark")
         self.expect_selected("Dark")
         self.stop()
         self.launch()
         self.tap("Settings")
+        self.expect("Appearance")
         self.expect_selected("Dark")
         self.tap("Back")
         self.tap("History")

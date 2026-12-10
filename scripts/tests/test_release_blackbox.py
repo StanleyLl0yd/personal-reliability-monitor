@@ -28,6 +28,14 @@ class ReleaseBlackBoxTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             tap_bounds(self.tree(node % ("true", "[0,0][20,20]") + node % ("true", "[40,40][60,60]")), "Record")
 
+    def test_enabled_checkable_control(self):
+        root = self.tree(
+            '<node package="com.sl.uptivue" text="Dark" clickable="false" '
+            'checkable="true" checked="false" enabled="true" bounds="[10,20][50,80]"/>'
+        )
+        self.assertEqual(tap_bounds(root, "Dark"), (30, 50))
+        self.assertFalse(selected(root, "Dark"))
+
     def test_theme_selection_semantics(self):
         root = self.tree(
             '<node package="com.sl.uptivue" clickable="true" checked="true">'
