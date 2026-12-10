@@ -1,0 +1,53 @@
+name: M2 static analysis preparation
+
+on:
+  push:
+    branches: [m2/static-analysis]
+
+permissions: {}
+
+jobs:
+  detekt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify wrapper
+        run: echo "b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+      - name: Run strictly verified Detekt
+        run: ./gradlew --no-daemon -p tools/static-analysis --dependency-verification=strict detekt
+      - name: Ensure frozen tool baseline
+        if: always()
+        run: test -z "$(git status --porcelain -- tools/static-analysis/gradle/verification-metadata.xml tools/static-analysis/gradle.lockfile)"
+  ktlint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Generate formatting candidate on isolated checkout
+        run: bash scripts/ktlint_candidate_m2.sh --candidate-format
+      - name: Expose changed Kotlin sources for review
+        if: always()
+        run: |
+          git diff --stat
+          while IFS= read -r -d '' file; do
+            echo "BEGIN_FORMATTED $file"
+            cat "$file"
+            printf '\nEND_FORMATTED %s\n' "$file"
+          done < <(git diff --name-only -z -- '*.kt' '*.kts')
