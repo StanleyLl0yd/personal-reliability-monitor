@@ -8,7 +8,7 @@ Prefer usable, secure, evidence-backed functionality, simple architecture and me
 
 Do not claim third-party internal behavior, causal relationships, coverage, precision or resource efficiency without supporting evidence. Unknown is not healthy. Preserve observation gaps, original evidence and privacy boundaries. Never weaken a security invariant for convenience. No root, accessibility-based monitoring, device owner/admin requirement, stealth, security bypass or mandatory cloud services.
 
-A requested full audit or refactoring covers the entire repository unless explicitly narrowed by the owner. Record scope, findings, fixes and verification; complete repository-wide verification as required. Independent security review is required for security-affecting changes; self-review is not independent approval.
+A requested full audit or refactoring covers the entire repository unless explicitly narrowed by the owner. Record scope, findings, fixes and verification; complete repository-wide verification as required. Independent AI Security Review (ADR-0008) is required for security-affecting changes. Obtain an actual separate reviewer execution with attributable, exact-head evidence; a role change or self-review in the implementation context is not independent approval. Follow SECURITY.md and ADR-0008; never invent reviewer execution, findings, or approvals.
 
 Maintain CHECKPOINT.md with verified state, active scope, blockers and next steps. Update persistent evidence when work changes it. Generate a compact context handoff only before essential context is at risk; do not restart completed work.
 
