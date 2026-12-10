@@ -7,16 +7,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -39,17 +36,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.sl.uptivue.data.TestEvidenceRow
 import com.sl.uptivue.data.ThemePreference
 import com.sl.uptivue.ui.EvidenceViewModel
 import com.sl.uptivue.ui.HistoryState
 import com.sl.uptivue.ui.SettingsState
 import com.sl.uptivue.ui.WriteState
 import dagger.hilt.android.AndroidEntryPoint
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -307,37 +299,6 @@ private fun LazyListScope.historyItems(
                 if (write == WriteState.FAILED) item { Text(stringResource(R.string.storage_unavailable)) }
                 items(state.rows, key = { it.evidenceId }) { row -> HistoryRowCard(row) }
             }
-        }
-    }
-}
-
-@Suppress("FunctionNaming")
-@Composable
-private fun HistoryRowCard(row: TestEvidenceRow) {
-    Card {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.storage_test), style = MaterialTheme.typography.titleMedium)
-            val time =
-                DateTimeFormatter
-                    .ofLocalizedDateTime(FormatStyle.MEDIUM)
-                    .withZone(ZoneId.systemDefault())
-                    .format(Instant.ofEpochMilli(row.wallTimeMillis))
-            Text(time)
-            Text(stringResource(R.string.point_coverage))
-        }
-    }
-}
-
-@Suppress("FunctionNaming")
-@Composable
-private fun InfoCard(
-    title: Int,
-    description: Int,
-) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(description))
         }
     }
 }
