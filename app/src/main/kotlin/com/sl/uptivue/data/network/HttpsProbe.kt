@@ -45,6 +45,8 @@ class HttpsEndpoint private constructor(internal val url: HttpUrl) {
     override fun toString(): String = "HttpsEndpoint(redacted)"
 }
 
+private const val HTTP_SERVICE_UNAVAILABLE = 503
+
 private class ExchangeBudget {
     val attempted = AtomicBoolean(false)
     @Volatile var observedStatus: Int? = null
@@ -98,7 +100,14 @@ class HttpsProbe internal constructor(private val client: OkHttpClient) {
                 if (!budget.attempted.compareAndSet(false, true)) {
                     throw IOException("Additional HTTP exchange refused")
                 }
-                chain.proceed(chain.request()).also { budget.observedStatus = it.code }
+                val response = chain.proceed(chain.request())
+                budget.observedStatus = response.code
+                if (response.code == HTTP_SERVICE_UNAVAILABLE) {
+                    // The client must not initiate a new connection for a 503 Retry-After.
+                    response.newBuilder().removeHeader("Retry-After").build()
+                } else {
+                    response
+                }
             }
 
         private fun responseOutcome(code: Int): ProbeOutcome =

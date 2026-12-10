@@ -10,6 +10,7 @@ import sys
 import tempfile
 
 from m2_network_blackbox import DEVICE_PORT, LocalTlsFixture, reverse_fixture
+from ci_device_guard import preflight
 from release_blackbox import APP, Emulator
 
 STATUSES = (204, 503, 204)
@@ -49,8 +50,12 @@ class RecoveryTlsFixture(LocalTlsFixture):
                             data.extend(chunk)
                         header, separator, extra = bytes(data).partition(b"\r\n\r\n")
                         lines = header.split(b"\r\n")
-                        if not separator or extra or lines[0] != b"HEAD /health HTTP/1.1":
-                            raise ValueError("Unexpected request method, path, body or incomplete headers")
+                        if not separator:
+                            raise ValueError("Incomplete HTTP headers")
+                        if extra:
+                            raise ValueError("Unexpected HTTP body")
+                        if lines[0] != b"HEAD /health HTTP/1.1":
+                            raise ValueError("Unexpected HTTP request line")
                         forbidden = (b"authorization:", b"proxy-authorization:", b"cookie:")
                         if any(line.lower().startswith(forbidden) for line in lines[1:]):
                             raise ValueError("Credential or cookie header received")
@@ -68,7 +73,7 @@ class RecoveryTlsFixture(LocalTlsFixture):
                         )
                 except (ValueError, ssl.SSLError, OSError) as error:
                     with self.lock:
-                        self.failure = type(error).__name__
+                        self.failure = str(error) if isinstance(error, ValueError) else type(error).__name__
                     return
 
     def diagnostics(self):
@@ -93,6 +98,10 @@ def main():
     try:
         if not os.environ.get("UPTIVUE_CI_KEYSTORE") or os.environ.get("UPTIVUE_CI_BLACKBOX") == "true":
             raise ValueError("Disposable instrumentation CI build required")
+        preflight("emulator-5554", (
+            Path("app/build/outputs/apk/release/app-release.apk"),
+            Path("app/build/outputs/apk/androidTest/release/app-release-androidTest.apk"),
+        ))
         emulator = Emulator("emulator-5554")
         with tempfile.TemporaryDirectory(prefix="uptivue-recovery-fixture-") as directory:
             with RecoveryTlsFixture(Path(directory)) as fixture:
@@ -107,7 +116,8 @@ def main():
                     )
                     print(output, flush=True)
                     print("Recovery fixture counters:", fixture.diagnostics(), flush=True)
-                    print(emulator.adb("logcat", "-d", "-s", "System.out:I", "*:S").splitlines()[-60:], flush=True)
+                    stages = emulator.adb("logcat", "-d", "-s", "UptivueRecoveryFixture:I", "*:S")
+                    print("\n".join(stages.splitlines()[-60:]), flush=True)
                     if not re.search(r"^OK \(1 test\)", output, re.MULTILINE) or re.search(
                         r"FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed", output
                     ):

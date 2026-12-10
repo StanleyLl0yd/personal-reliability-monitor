@@ -5,11 +5,13 @@ import com.sl.uptivue.core.availability.ProbeOutcome
 import java.io.IOException
 import java.net.ConnectException
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.Proxy
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.SSLHandshakeException
 import kotlinx.coroutines.runBlocking
 import okhttp3.Call
@@ -45,8 +47,14 @@ class HttpsProbeTest {
         MockWebServer().use { server ->
             server.useHttps(serverTls.sslSocketFactory(), false)
             server.start(InetAddress.getByName("127.0.0.1"), 0)
+            val connections = AtomicInteger()
             val client = HttpsProbe.secureBuilder()
                 .proxy(Proxy.NO_PROXY)
+                .eventListener(object : EventListener() {
+                    override fun connectStart(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy) {
+                        connections.incrementAndGet()
+                    }
+                })
                 .sslSocketFactory(clientTls.sslSocketFactory(), clientTls.trustManager)
                 .build()
             val probe = HttpsProbe(client)
@@ -62,11 +70,17 @@ class HttpsProbeTest {
             assertEquals(ProbeOutcome.HttpResponse(302), probe.check(endpoint))
             assertEquals("/health", requireNotNull(server.takeRequest(2, TimeUnit.SECONDS)).path)
             assertEquals(2, server.requestCount)
-            server.enqueue(MockResponse().setResponseCode(503).addHeader("Retry-After", "0"))
+            server.enqueue(MockResponse().setResponseCode(503)
+                .addHeader("Retry-After", "0").addHeader("Connection", "close"))
             server.enqueue(MockResponse().setResponseCode(204))
+            val before = connections.get()
             assertEquals(ProbeOutcome.HttpResponse(503), probe.check(endpoint))
             assertEquals("/health", requireNotNull(server.takeRequest(2, TimeUnit.SECONDS)).path)
             assertEquals(3, server.requestCount)
+            assertEquals("503 must not initiate another connection", 1, connections.get() - before)
+            assertEquals(ProbeOutcome.HttpResponse(204), probe.check(endpoint))
+            assertEquals("/health", requireNotNull(server.takeRequest(2, TimeUnit.SECONDS)).path)
+            assertEquals(4, server.requestCount)
         }
         Unit
     }

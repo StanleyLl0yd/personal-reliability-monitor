@@ -1,5 +1,6 @@
 package com.sl.uptivue
 
+import android.util.Log
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -54,19 +55,19 @@ class AvailabilityRecoveryTest {
         val tls = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }
         val events = object : EventListener() {
             override fun connectStart(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy) {
-                println("Recovery fixture: connectStart")
+                Log.i("UptivueRecoveryFixture", "connectStart")
             }
 
             override fun secureConnectStart(call: Call) {
-                println("Recovery fixture: secureConnectStart")
+                Log.i("UptivueRecoveryFixture", "secureConnectStart")
             }
 
             override fun secureConnectEnd(call: Call, handshake: Handshake?) {
-                println("Recovery fixture: secureConnectEnd")
+                Log.i("UptivueRecoveryFixture", "secureConnectEnd")
             }
 
             override fun responseHeadersEnd(call: Call, response: Response) {
-                println("Recovery fixture: responseHeadersEnd " + response.code)
+                Log.i("UptivueRecoveryFixture", "responseHeadersEnd " + response.code)
             }
 
             override fun connectFailed(
@@ -76,11 +77,11 @@ class AvailabilityRecoveryTest {
                 protocol: Protocol?,
                 ioe: IOException,
             ) {
-                println("Recovery fixture: connectFailed " + ioe.javaClass.simpleName)
+                Log.i("UptivueRecoveryFixture", "connectFailed " + ioe.javaClass.simpleName)
             }
 
             override fun callFailed(call: Call, ioe: IOException) {
-                println("Recovery fixture: callFailed " + ioe.javaClass.simpleName)
+                Log.i("UptivueRecoveryFixture", "callFailed " + ioe.javaClass.simpleName)
             }
         }
         val client = HttpsProbe.secureBuilder()
