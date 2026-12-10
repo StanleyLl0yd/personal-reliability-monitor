@@ -31,11 +31,12 @@ class SettingsStorageFailureTest {
             file.writeBytes(corrupt)
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
             try {
-                val store = DataStoreFactory.create(
-                    serializer = SettingsSerializer,
-                    scope = scope,
-                    produceFile = { file },
-                )
+                val store =
+                    DataStoreFactory.create(
+                        serializer = SettingsSerializer,
+                        scope = scope,
+                        produceFile = { file },
+                    )
                 val settings = SettingsRepository(store)
                 val read = runCatching { withTimeout(10_000) { settings.theme.first() } }
                 assertTrue("Read must report corruption", read.exceptionOrNull() is CorruptionException)

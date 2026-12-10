@@ -105,13 +105,14 @@ class EvidenceStorageFailureTest {
                 assertTrue(dao.record(row()))
                 val original = dao.history().first()
                 val inserted = CompletableDeferred<Unit>()
-                val transaction = launch {
-                    database.withTransaction {
-                        check(dao.record(row()))
-                        inserted.complete(Unit)
-                        awaitCancellation()
+                val transaction =
+                    launch {
+                        database.withTransaction {
+                            check(dao.record(row()))
+                            inserted.complete(Unit)
+                            awaitCancellation()
+                        }
                     }
-                }
                 try {
                     withTimeout(10_000) { inserted.await() }
                 } finally {
