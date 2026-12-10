@@ -10,3 +10,12 @@
 -keep class androidx.room.RoomDatabase { *; }
 -keep class androidx.room.RoomDatabase$Builder { *; }
 -keep class kotlinx.coroutines.** { *; }
+-keep class androidx.room.RoomDatabaseKt { *; }
+-keep class androidx.sqlite.db.SupportSQLiteDatabase { *; }
+-keep class androidx.sqlite.db.SupportSQLiteOpenHelper { *; }
+-keep class com.sl.uptivue.data.SettingsSerializer { *; }
+-keep class com.sl.uptivue.data.SettingsRepository { *; }
+-keep class com.sl.uptivue.data.ThemePreference { *; }
+-keep class androidx.datastore.core.DataStoreFactory { *; }
+-keep class androidx.datastore.core.CorruptionException { *; }
+-keep class androidx.datastore.core.DataStore { *; }
