@@ -2,7 +2,7 @@ name: M1 dependency evidence preparation
 
 on:
   push:
-    branches: [m1/dependency-evidence]
+    branches: [m1/compiler-provenance]
 
 permissions: {}
 
