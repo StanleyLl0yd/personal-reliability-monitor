@@ -17,3 +17,5 @@ Run 48505016810 at faa75e36 reduced Detekt to one TooManyFunctions finding (12 v
 Run 48505678295: ktlint passed. Detekt's TooManyFunctions threshold is inclusive (reported 11 at threshold 11). Extract two cohesive unchanged evidence card composables into EvidenceCards.kt, retaining package-internal visibility and exact behavior, leaving MainActivity below the existing threshold. No analyzer threshold change. Recheck both analyzers and full runtime.
 
 Run 48505985387 at 8bc3aa8e24d14c0b25d0e3220c8f411bd949806f passed both strict Detekt and check-only ktlint with frozen tool metadata. All 29 original findings remediated or narrowly justified as documented. Recheck combined M1 head with permanent workflows.
+
+Combined static run 48506814167 at 806839b: ktlint passed, Detekt reported only one MaxLineLength for the CI-only signing guard introduced during consolidation. Wrap the require message into a block without altering the guard, no rule/configuration changes. Fresh combined checks required.

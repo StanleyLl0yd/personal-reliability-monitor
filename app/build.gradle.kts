@@ -34,7 +34,9 @@ android {
     val signingPath = providers.environmentVariable("UPTIVUE_CI_KEYSTORE").orNull
     val releasePropertiesPath = providers.environmentVariable("UPTIVUE_RELEASE_SIGNING_PROPERTIES").orNull
     val ciBlackBox = providers.environmentVariable("UPTIVUE_CI_BLACKBOX").orNull == "true"
-    require(!ciBlackBox || (signingPath != null && releasePropertiesPath == null)) { "Black-box tests require disposable CI signing" }
+    require(!ciBlackBox || (signingPath != null && releasePropertiesPath == null)) {
+        "Black-box tests require disposable CI signing"
+    }
     require(signingPath == null || releasePropertiesPath == null) { "Conflicting signing configuration" }
     signingConfigs {
         if (releasePropertiesPath != null) {
