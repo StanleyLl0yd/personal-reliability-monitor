@@ -69,7 +69,7 @@ android {
                 proguardFiles("proguard-ci-instrumentation.pro")
             }
             if (releasePropertiesPath != null) signingConfig = signingConfigs.getByName("official")
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
