@@ -71,7 +71,7 @@ def inventory(root=ROOT):
 def validate_url(url):
     parsed = urllib.parse.urlsplit(url)
     if parsed.scheme != "https" or parsed.hostname not in HOSTS or parsed.username or parsed.password or parsed.port:
-        raise ValueError("Unexpected upstream URL")
+        raise ValueError("Unexpected upstream URL host or scheme")
 
 
 class Redirect(urllib.request.HTTPRedirectHandler):
@@ -196,7 +196,10 @@ def inspect_artifact(row, artifacts=(), resolve_name=False):
                 continue
             return result | {"source": url, "status": "unavailable", "reason": "HTTP " + str(error.code)}
         except (OSError, ValueError, UnicodeError) as error:
-            return result | {"source": url, "status": "unavailable", "reason": type(error).__name__}
+            reason = type(error).__name__
+            if isinstance(error, ValueError):
+                reason += ": " + str(error)[:200]
+            return result | {"source": url, "status": "unavailable", "reason": reason}
     return result | {"status": "unavailable", "reason": "Not found in configured authoritative repositories"}
 
 
@@ -268,7 +271,7 @@ def main():
         prior = {}
         if args.prior:
             raw = args.prior.read_bytes()
-            if hashlib.sha256(raw).hexdigest() != "0cbeb7a0260f25ab488df48843b5ec112621683fc21245fc3f218e15a69cc3b3":
+            if hashlib.sha256(raw).hexdigest() != "bd4a43e6392a57a4e3f012abc981dcee3ec2a92f55cdf7203a2d0347991ed85b":
                 raise ValueError("Unexpected prior evidence SHA-256")
             previous = [json.loads(line) for line in raw.splitlines()]
             if len(previous) != len(artifacts):
@@ -291,6 +294,8 @@ def main():
                     stream.write(json.dumps(result) + "\n")
                     stream.flush()
                     status = result["status"]
+                    if status != "match":
+                        print("Unresolved artifact:", result["coordinate"], result["artifact"], result.get("reason", status), flush=True)
                     counts[status] = counts.get(status, 0) + 1
                     if index % 50 == 0:
                         print("Artifact evidence:", index, counts, flush=True)

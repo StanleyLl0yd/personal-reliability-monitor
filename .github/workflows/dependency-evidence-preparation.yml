@@ -20,7 +20,7 @@ jobs:
       - name: Recover previous immutable evidence
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download 48516226126 --repo StanleyLl0yd/uptivue --name dependency-provenance-evidence --dir "$RUNNER_TEMP/prior-evidence"
+        run: gh run download 48517508917 --repo StanleyLl0yd/uptivue --name dependency-provenance-evidence --dir "$RUNNER_TEMP/prior-evidence"
       - name: Resolve only previously unverified artifacts
         run: python3 scripts/dependency_evidence.py provenance --prior "$RUNNER_TEMP/prior-evidence/provenance.jsonl" --output "$RUNNER_TEMP/dependency-evidence"
       - name: Retain evidence including incomplete results
