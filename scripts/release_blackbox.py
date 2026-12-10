@@ -9,7 +9,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-from verify_apk_signer import verify as verify_signer
+from ci_device_guard import preflight
 
 APP = "com.sl.uptivue"
 DUMP = "/data/local/tmp/uptivue-ci-window.xml"
@@ -160,10 +160,8 @@ def main():
     try:
         if os.environ.get("UPTIVUE_CI_BLACKBOX") != "true" or not os.environ.get("UPTIVUE_CI_KEYSTORE"):
             raise ValueError("Disposable black-box CI build required")
-        tool = Path(os.environ["ANDROID_HOME"]) / "build-tools/37.0.0/apksigner"
-        report = subprocess.run([str(tool), "verify", "--verbose", "--print-certs", str(args.apk)],
-                                check=True, text=True, stdout=subprocess.PIPE, timeout=30).stdout
-        verify_signer(report, args.expected_cert)
+        if preflight(args.serial, (args.apk,)) != args.expected_cert.lower():
+            raise ValueError("Unexpected disposable certificate fingerprint")
         emulator = Emulator(args.serial)
         emulator.exercise(args.apk)
         return 0

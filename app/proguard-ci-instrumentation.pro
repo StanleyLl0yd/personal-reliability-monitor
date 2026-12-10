@@ -2,3 +2,11 @@
 -keep class androidx.tracing.Trace { public *; }
 # Shared Kotlin runtime is excluded from the separately shrunk test APK.
 -keep class kotlin.** { *; }
+# White-box storage fault fixtures are linked against the separately shrunk app.
+-keep class com.sl.uptivue.data.EvidenceDatabase { *; }
+-keep class com.sl.uptivue.data.TestEvidenceDao { *; }
+-keep class com.sl.uptivue.data.TestEvidenceRow { *; }
+-keep class androidx.room.Room { *; }
+-keep class androidx.room.RoomDatabase { *; }
+-keep class androidx.room.RoomDatabase$Builder { *; }
+-keep class kotlinx.coroutines.** { *; }
