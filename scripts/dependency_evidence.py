@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 import re
 import sys
+import time
+from email.utils import parsedate_to_datetime
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -17,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 META = ("gradle/verification-metadata.xml", "tools/static-analysis/gradle/verification-metadata.xml")
 LOCKS = ("app/gradle.lockfile", "core/gradle.lockfile", "tools/static-analysis/gradle.lockfile")
 NS = {"g": "https://schema.gradle.org/dependency-verification"}
-CENTRAL = "https://repo.maven.apache.org/maven2/"
+CENTRAL = "https://repo1.maven.org/maven2/"
 GOOGLE = "https://dl.google.com/dl/android/maven2/"
 PORTAL = "https://plugins.gradle.org/m2/"
 HOSTS = {"repo.maven.apache.org", "repo1.maven.org", "dl.google.com", "maven.google.com",
@@ -88,9 +90,34 @@ def open_source(url, data=None):
     headers = {"User-Agent": "Uptivue-dependency-evidence/1"}
     if data is not None:
         headers["Content-Type"] = "application/json"
-    response = OPENER.open(urllib.request.Request(url, data=data, headers=headers), timeout=30)
+    request = urllib.request.Request(url, data=data, headers=headers)
+    try:
+        response = OPENER.open(request, timeout=30)
+    except urllib.error.HTTPError as error:
+        if error.code != 429 or data is not None:
+            raise
+        delay = retry_after(error.headers.get("Retry-After"))
+        if delay is None:
+            raise
+        error.close()
+        time.sleep(delay)
+        response = OPENER.open(request, timeout=30)
     validate_url(response.geturl())
     return response
+
+
+def retry_after(value, now=None):
+    if not value:
+        return None
+    try:
+        if value.isascii() and value.isdecimal():
+            delay = int(value)
+        else:
+            now = now or datetime.now(timezone.utc)
+            delay = (parsedate_to_datetime(value) - now).total_seconds()
+    except (ValueError, TypeError, OverflowError):
+        return None
+    return max(1, delay) if 0 <= delay <= 120 else None
 
 
 def roots(group):
@@ -289,7 +316,7 @@ def main():
             return prior[key] if key in prior else inspect_artifact(row, artifacts, resolve_name=bool(args.prior))
 
         with (args.output / "provenance.jsonl").open("w", encoding="utf-8") as stream:
-            with ThreadPoolExecutor(max_workers=4) as pool:
+            with ThreadPoolExecutor(max_workers=1 if args.prior else 4) as pool:
                 for index, result in enumerate(pool.map(evaluate, artifacts), 1):
                     stream.write(json.dumps(result) + "\n")
                     stream.flush()

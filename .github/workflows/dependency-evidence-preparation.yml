@@ -21,6 +21,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download 48517508917 --repo StanleyLl0yd/uptivue --name dependency-provenance-evidence --dir "$RUNNER_TEMP/prior-evidence"
+      - name: Test bounded retry policy
+        run: python3 -m unittest discover -s scripts/tests -p test_dependency_evidence_retry.py -v
       - name: Resolve only previously unverified artifacts
         run: python3 scripts/dependency_evidence.py provenance --prior "$RUNNER_TEMP/prior-evidence/provenance.jsonl" --output "$RUNNER_TEMP/dependency-evidence"
       - name: Retain evidence including incomplete results
@@ -30,4 +32,43 @@ jobs:
           name: dependency-provenance-evidence
           path: ${{ runner.temp }}/dependency-evidence/
           if-no-files-found: error
+          retention-days: 7
+  build-graph:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb
+        with:
+          validate-wrappers: true
+          cache-provider: basic
+          cache-read-only: true
+      - name: Verify wrapper checksum
+        run: echo "b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+      - name: Install stable platform
+        run: sdkmanager --channel=0 "platforms;android-37.0" "build-tools;37.0.0"
+      - name: Resolve buildscript classpath graphs under frozen verification
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --no-build-cache --no-configuration-cache --dependency-verification=strict --console=plain buildEnvironment :app:buildEnvironment :core:buildEnvironment | tee "$RUNNER_TEMP/build-graph.txt"
+          test -z "$(git status --porcelain -- app/gradle.lockfile core/gradle.lockfile gradle/verification-metadata.xml)"
+      - name: Retain actual build graph
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: dependency-build-graph
+          path: ${{ runner.temp }}/build-graph.txt
+          if-no-files-found: warn
           retention-days: 7
