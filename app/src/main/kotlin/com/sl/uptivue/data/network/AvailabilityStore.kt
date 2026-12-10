@@ -198,7 +198,14 @@ data class StoredContractSummary(val id: UUID, val graceMillis: Long, val addres
 data class ContractHistory(
     val records: List<AvailabilityObservationRow>,
     val timeline: AvailabilityTimeline,
-)
+) {
+    fun latestRecord(): AvailabilityObservationRow? {
+        val latest = timeline.latest?.latest ?: return null
+        return records.lastOrNull { row ->
+            row.evidenceId == latest.id.toString() && row.sequence == latest.sequence
+        }
+    }
+}
 
 @Singleton
 class AvailabilityStore @Inject constructor(

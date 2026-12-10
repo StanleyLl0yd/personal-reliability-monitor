@@ -40,6 +40,27 @@ class AvailabilityObservationTest {
         assertNull(row.copy(transports = null).pathCapabilities())
     }
 
+    @Test fun displayedContextBelongsToAcceptedEvidenceRatherThanNewestStoredRow() {
+        val accepted = evidence(ProbeOutcome.HttpResponse(503))
+        val older = accepted.copy(
+            id = UUID(4, 2), sequence = 10, startedElapsedMillis = 80, completedElapsedMillis = 90,
+            outcome = ProbeOutcome.HttpResponse(204),
+        )
+        val wifi = PathCapabilities(setOf(NetworkTransport.WIFI), true, true, false)
+        val mobile = PathCapabilities(setOf(NetworkTransport.CELLULAR), true, false, true)
+        val rows = listOf(
+            AvailabilityObservationRow.from(accepted, wifi).copy(sequence = accepted.sequence),
+            AvailabilityObservationRow.from(older, mobile).copy(sequence = older.sequence),
+        )
+        val history = ContractHistory(rows, AvailabilityReplay.replay(rule, rows.map { it.evidence() }))
+        assertEquals(1, history.timeline.ignoredObservations)
+        assertEquals(ContractOutcome.CONFIRMED_VIOLATION, history.timeline.latest?.outcome)
+        assertEquals(rows.first(), history.latestRecord())
+        assertEquals(wifi, history.latestRecord()?.pathCapabilities())
+        assertNull(history.copy(records = rows.drop(1)).latestRecord())
+        assertNull(ContractHistory(emptyList(), AvailabilityReplay.replay(rule, emptyList())).latestRecord())
+    }
+
     @Test fun invalidPersistedDataFailsClosed() {
         val row = AvailabilityObservationRow.from(evidence(ProbeOutcome.HttpResponse(200)), null).copy(sequence = 9)
         for (invalid in listOf(row.copy(outcomeKind = "OTHER"), row.copy(httpStatus = 600), row.copy(detail = "DNS"))) {

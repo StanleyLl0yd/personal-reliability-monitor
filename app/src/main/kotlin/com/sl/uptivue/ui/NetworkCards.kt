@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.sl.uptivue.R
 import com.sl.uptivue.core.availability.*
 import com.sl.uptivue.data.network.AvailabilityObservationRow
+import com.sl.uptivue.data.network.ContractHistory
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -40,8 +41,10 @@ fun LazyListScope.networkOverview(state: NetworkUiState) {
                     Text(stringResource(R.string.network_overlapping_observations))
                 }
                 Text(formatTime(latest.latest.completedWallMillis))
-                state.history?.records?.lastOrNull()?.let { ObservedPath(it) }
+                state.history?.latestRecord()?.let { ObservedPath(it) }
+                    ?: Text(stringResource(R.string.network_observed_context_unknown))
                 Text(stringResource(R.string.network_unresolved, state.history?.timeline?.incidents?.count { it.recovery == null } ?: 0))
+                IgnoredObservations(state.history)
             }
         }
     }
@@ -115,7 +118,9 @@ fun LazyListScope.networkDiagnostics(state: NetworkUiState, model: AvailabilityV
                 Text(formatTime(latest.latest.completedWallMillis))
                 Text(resultDescription(latest.latest.outcome))
                 latest.latest.scopeGap?.let { Text(stringResource(R.string.network_scope_gap, stringResource(it.label()))) }
-                state.history?.records?.lastOrNull()?.let { ObservedPath(it) }
+                state.history?.latestRecord()?.let { ObservedPath(it) }
+                    ?: Text(stringResource(R.string.network_observed_context_unknown))
+                IgnoredObservations(state.history)
             }
         }
     }
@@ -128,6 +133,7 @@ fun LazyListScope.networkHistory(state: NetworkUiState, model: AvailabilityViewM
         Text(stringResource(R.string.network_history), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.network_manual_coverage))
         NetworkStatus(state)
+        IgnoredObservations(state.history)
         if (records.isEmpty() && state.notice != NetworkNotice.FAILED && !state.busy()) Text(stringResource(R.string.network_no_check))
     }
     if (records.isNotEmpty()) item("network-clear-history") {
@@ -254,6 +260,12 @@ private fun ObservationDetails(row: AvailabilityObservationRow) {
     evidence.scopeGap?.let { Text(stringResource(R.string.network_scope_gap, stringResource(it.label()))) }
     Text(stringResource(R.string.network_duration, row.completedElapsedMillis - row.startedElapsedMillis))
     ObservedPath(row)
+}
+
+@Composable
+private fun IgnoredObservations(history: ContractHistory?) {
+    val count = history?.timeline?.ignoredObservations ?: 0
+    if (count > 0) Text(stringResource(R.string.network_ignored_observations, count))
 }
 
 @Composable
