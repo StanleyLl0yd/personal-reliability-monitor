@@ -11,3 +11,5 @@
 -keep class androidx.room.RoomDatabase$Builder { *; }
 -keep class androidx.room.migration.Migration { *; }
 -keep class kotlinx.coroutines.** { *; }
+-keep class com.sl.uptivue.data.network.SavedAvailabilityContract { *; }
+-keep class com.sl.uptivue.data.network.ContractHistory { *; }
