@@ -24,38 +24,44 @@ class ReleaseSmokeTest {
         val intent = requireNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName))
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(intent)
-        expect(R.string.coverage_unknown)
+        expect("coverage_unknown")
     }
 
-    private fun expect(id: Int) {
-        val label = context.getString(id)
+    private fun label(name: String): String {
+        val id = context.resources.getIdentifier(name, "string", context.packageName)
+        assertTrue("Missing string resource: $name", id != 0)
+        return context.getString(id)
+    }
+
+    private fun expect(name: String) {
+        val label = label(name)
         assertTrue("Missing: $label", device.wait(Until.hasObject(By.text(label)), 15_000))
     }
 
-    private fun tap(id: Int) {
-        expect(id)
-        device.findObject(By.text(context.getString(id))).click()
+    private fun tap(name: String) {
+        expect(name)
+        device.findObject(By.text(label(name))).click()
     }
 
     @Test fun recordAndInspect() {
-        tap(R.string.diagnostics)
-        expect(R.string.test_explanation)
-        tap(R.string.record_test)
-        expect(R.string.test_recorded)
-        tap(R.string.history)
-        expect(R.string.point_coverage)
-        tap(R.string.settings)
-        tap(R.string.dark_theme)
+        tap("diagnostics")
+        expect("test_explanation")
+        tap("record_test")
+        expect("test_recorded")
+        tap("history")
+        expect("point_coverage")
+        tap("settings")
+        tap("dark_theme")
         device.waitForIdle()
-        tap(R.string.back)
+        tap("back")
     }
 
     @Test fun verifyRetainedAndDelete() {
-        tap(R.string.history)
-        expect(R.string.point_coverage)
-        tap(R.string.delete_tests)
-        expect(R.string.no_tests)
-        tap(R.string.overview)
-        expect(R.string.coverage_unknown)
+        tap("history")
+        expect("point_coverage")
+        tap("delete_tests")
+        expect("no_tests")
+        tap("overview")
+        expect("coverage_unknown")
     }
 }
