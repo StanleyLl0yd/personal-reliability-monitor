@@ -4,11 +4,16 @@ import com.sl.uptivue.core.availability.ProbeFailure
 import com.sl.uptivue.core.availability.ProbeOutcome
 import java.io.IOException
 import java.net.ConnectException
+import java.net.InetAddress
+import java.net.Proxy
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.ssl.SSLHandshakeException
 import kotlinx.coroutines.runBlocking
+import okhttp3.Call
+import okhttp3.EventListener
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.tls.HandshakeCertificates
@@ -34,17 +39,18 @@ class HttpsProbeTest {
     }
 
     @Test fun controlledTlsHeadSuccessAndNoRedirect() = runBlocking {
-        val cert = HeldCertificate.Builder().commonName("localhost").addSubjectAlternativeName("localhost").build()
+        val cert = HeldCertificate.Builder().commonName("localhost").addSubjectAlternativeName("127.0.0.1").build()
         val serverTls = HandshakeCertificates.Builder().heldCertificate(cert).build()
         val clientTls = HandshakeCertificates.Builder().addTrustedCertificate(cert.certificate).build()
         MockWebServer().use { server ->
             server.useHttps(serverTls.sslSocketFactory(), false)
-            server.start()
+            server.start(InetAddress.getByName("127.0.0.1"), 0)
             val client = HttpsProbe.secureBuilder()
+                .proxy(Proxy.NO_PROXY)
                 .sslSocketFactory(clientTls.sslSocketFactory(), clientTls.trustManager)
                 .build()
             val probe = HttpsProbe(client)
-            val endpoint = requireNotNull(HttpsEndpoint.parse(server.url("/health").toString()))
+            val endpoint = requireNotNull(HttpsEndpoint.parse(server.url("/health").newBuilder().host("127.0.0.1").build().toString()))
             server.enqueue(MockResponse().setResponseCode(204))
             assertEquals(ProbeOutcome.HttpResponse(204), probe.check(endpoint))
             val first = requireNotNull(server.takeRequest(2, TimeUnit.SECONDS))
@@ -66,14 +72,24 @@ class HttpsProbeTest {
     }
 
     @Test fun untrustedCertificateRejectedByProductionClient() = runBlocking {
-        val cert = HeldCertificate.Builder().commonName("localhost").addSubjectAlternativeName("localhost").build()
+        val cert = HeldCertificate.Builder().commonName("localhost").addSubjectAlternativeName("127.0.0.1").build()
         val tls = HandshakeCertificates.Builder().heldCertificate(cert).build()
         MockWebServer().use { server ->
             server.useHttps(tls.sslSocketFactory(), false)
-            server.start()
-            val endpoint = requireNotNull(HttpsEndpoint.parse(server.url("/health").toString()))
+            server.start(InetAddress.getByName("127.0.0.1"), 0)
+            val endpoint = requireNotNull(HttpsEndpoint.parse(server.url("/health").newBuilder().host("127.0.0.1").build().toString()))
             server.enqueue(MockResponse().setResponseCode(204))
-            val result = HttpsProbe().check(endpoint)
+            val tlsStarted = AtomicBoolean(false)
+            val client = HttpsProbe.secureBuilder()
+                .proxy(Proxy.NO_PROXY)
+                .eventListener(object : EventListener() {
+                    override fun secureConnectStart(call: Call) {
+                        tlsStarted.set(true)
+                    }
+                })
+                .build()
+            val result = HttpsProbe(client).check(endpoint)
+            assertTrue("Fixture must reach TLS handshake; outcome: $result", tlsStarted.get())
             assertEquals("Untrusted TLS fixture must fail during certificate validation", ProbeOutcome.Failed(ProbeFailure.TLS), result)
             assertEquals(0, server.requestCount)
         }
