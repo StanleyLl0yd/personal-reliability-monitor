@@ -15,14 +15,22 @@ import com.sl.uptivue.data.network.HttpsProbe
 import com.sl.uptivue.data.network.ManualAvailabilityCheck
 import com.sl.uptivue.data.network.ManualCheckResult
 import java.io.ByteArrayInputStream
+import java.io.IOException
 import java.security.KeyStore
 import java.security.cert.CertificateFactory
 import java.util.Base64
 import java.util.UUID
+import java.net.InetSocketAddress
+import java.net.Proxy
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 import kotlinx.coroutines.runBlocking
+import okhttp3.Call
+import okhttp3.EventListener
+import okhttp3.Handshake
+import okhttp3.Protocol
+import okhttp3.Response
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -44,7 +52,42 @@ class AvailabilityRecoveryTest {
         factory.init(store)
         val trust = factory.trustManagers.filterIsInstance<X509TrustManager>().single()
         val tls = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trust), null) }
-        return HttpsProbe(HttpsProbe.secureBuilder().sslSocketFactory(tls.socketFactory, trust).build())
+        val events = object : EventListener() {
+            override fun connectStart(call: Call, inetSocketAddress: InetSocketAddress, proxy: Proxy) {
+                println("Recovery fixture: connectStart")
+            }
+
+            override fun secureConnectStart(call: Call) {
+                println("Recovery fixture: secureConnectStart")
+            }
+
+            override fun secureConnectEnd(call: Call, handshake: Handshake?) {
+                println("Recovery fixture: secureConnectEnd")
+            }
+
+            override fun responseHeadersEnd(call: Call, response: Response) {
+                println("Recovery fixture: responseHeadersEnd " + response.code)
+            }
+
+            override fun connectFailed(
+                call: Call,
+                inetSocketAddress: InetSocketAddress,
+                proxy: Proxy,
+                protocol: Protocol?,
+                ioe: IOException,
+            ) {
+                println("Recovery fixture: connectFailed " + ioe.javaClass.simpleName)
+            }
+
+            override fun callFailed(call: Call, ioe: IOException) {
+                println("Recovery fixture: callFailed " + ioe.javaClass.simpleName)
+            }
+        }
+        val client = HttpsProbe.secureBuilder()
+            .sslSocketFactory(tls.socketFactory, trust)
+            .eventListener(events)
+            .build()
+        return HttpsProbe(client)
     }
 
     @Test
@@ -67,22 +110,22 @@ class AvailabilityRecoveryTest {
 
             assertEquals(ManualCheckResult.RECORDED, checks.run(id))
             val first = requireNotNull(store.history(id))
-            assertEquals(ContractOutcome.OBSERVED_SUCCESS, first.timeline.latest?.outcome)
-            assertEquals(ProbeOutcome.HttpResponse(204), first.timeline.latest?.latest?.outcome)
+            assertEquals("Initial raw observation", ProbeOutcome.HttpResponse(204), first.timeline.latest?.latest?.outcome)
+            assertEquals("Initial assessment", ContractOutcome.OBSERVED_SUCCESS, first.timeline.latest?.outcome)
             assertTrue(first.timeline.incidents.isEmpty())
 
             assertEquals(ManualCheckResult.RECORDED, checks.run(id))
             val failed = requireNotNull(store.history(id))
-            assertEquals(ContractOutcome.CONFIRMED_VIOLATION, failed.timeline.latest?.outcome)
-            assertEquals(ProbeOutcome.HttpResponse(503), failed.timeline.latest?.latest?.outcome)
+            assertEquals("Failure raw observation", ProbeOutcome.HttpResponse(503), failed.timeline.latest?.latest?.outcome)
+            assertEquals("Failure assessment", ContractOutcome.CONFIRMED_VIOLATION, failed.timeline.latest?.outcome)
             val incident = failed.timeline.incidents.single()
             assertNull(incident.recovery)
             assertEquals(incident.confirmation.latest.id, incident.firstFailureId)
 
             assertEquals(ManualCheckResult.RECORDED, checks.run(id))
             val recovered = requireNotNull(store.history(id))
-            assertEquals(ContractOutcome.OBSERVED_SUCCESS, recovered.timeline.latest?.outcome)
-            assertEquals(ProbeOutcome.HttpResponse(204), recovered.timeline.latest?.latest?.outcome)
+            assertEquals("Recovery raw observation", ProbeOutcome.HttpResponse(204), recovered.timeline.latest?.latest?.outcome)
+            assertEquals("Recovery assessment", ContractOutcome.OBSERVED_SUCCESS, recovered.timeline.latest?.outcome)
             val resolved = recovered.timeline.incidents.single()
             assertEquals(incident.confirmation.latest.id, resolved.confirmation.latest.id)
             assertEquals(recovered.timeline.latest?.latest?.id, resolved.recovery?.id)

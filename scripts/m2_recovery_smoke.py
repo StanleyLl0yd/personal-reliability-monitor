@@ -66,10 +66,20 @@ class RecoveryTlsFixture(LocalTlsFixture):
                         tls.sendall(
                             f"HTTP/1.1 {status} {reason}\r\n{retry}Connection: close\r\n\r\n".encode("ascii")
                         )
-                except (ValueError, ssl.SSLError, OSError):
+                except (ValueError, ssl.SSLError, OSError) as error:
                     with self.lock:
-                        self.failure = "Unexpected fixture request or handshake failure"
+                        self.failure = type(error).__name__
                     return
+
+    def diagnostics(self):
+        with self.lock:
+            return {
+                "attempts": self.attempts,
+                "handshakes": self.completed_handshakes,
+                "responses": tuple(self.requests),
+                "http_bytes": self.http_bytes,
+                "failure_type": self.failure,
+            }
 
     def assert_complete(self):
         with self.lock:
@@ -95,7 +105,9 @@ def main():
                         f"{APP}.test/androidx.test.runner.AndroidJUnitRunner",
                         timeout=90,
                     )
-                    print(output)
+                    print(output, flush=True)
+                    print("Recovery fixture counters:", fixture.diagnostics(), flush=True)
+                    print(emulator.adb("logcat", "-d", "-s", "System.out:I", "*:S").splitlines()[-60:], flush=True)
                     if not re.search(r"^OK \(1 test\)", output, re.MULTILINE) or re.search(
                         r"FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed", output
                     ):
