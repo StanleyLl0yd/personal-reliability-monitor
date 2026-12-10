@@ -36,9 +36,11 @@ android {
     require(signingPath == null || releasePropertiesPath == null) { "Conflicting signing configuration" }
     signingConfigs {
         if (releasePropertiesPath != null) {
-            val properties = Properties().apply {
-                file(releasePropertiesPath).inputStream().use { load(it) }
-            }
+            val properties =
+                Properties().apply {
+                    file(releasePropertiesPath).inputStream().use { load(it) }
+                }
+
             fun required(name: String): String =
                 requireNotNull(properties.getProperty(name)?.takeIf { it.isNotEmpty() }) {
                     "Missing release signing input: $name"
@@ -69,7 +71,7 @@ android {
                 proguardFiles("proguard-ci-instrumentation.pro")
             }
             if (releasePropertiesPath != null) signingConfig = signingConfigs.getByName("official")
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }

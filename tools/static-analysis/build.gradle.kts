@@ -35,13 +35,23 @@ tasks.register<JavaExec>("detekt") {
     args(
         "--input",
         listOf(
-            "app/src", "core/src", "build.gradle.kts", "settings.gradle.kts",
-            "app/build.gradle.kts", "core/build.gradle.kts", "tools/static-analysis",
+            "app/src",
+            "core/src",
+            "build.gradle.kts",
+            "settings.gradle.kts",
+            "app/build.gradle.kts",
+            "core/build.gradle.kts",
+            "tools/static-analysis",
         ).joinToString(","),
-        "--excludes", "**/build/**,**/.gradle/**",
-        "--report", "xml:${report.get().asFile.absolutePath}",
+        "--excludes",
+        "**/build/**,**/.gradle/**",
+        "--report",
+        "xml:${report.get().asFile.absolutePath}",
     )
     doFirst {
-        report.get().asFile.parentFile.mkdirs()
+        report
+            .get()
+            .asFile.parentFile
+            .mkdirs()
     }
 }

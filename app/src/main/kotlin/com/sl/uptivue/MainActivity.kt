@@ -31,17 +31,17 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.sl.uptivue.data.ThemePreference
-import com.sl.uptivue.ui.SettingsState
 import com.sl.uptivue.ui.EvidenceViewModel
 import com.sl.uptivue.ui.HistoryState
+import com.sl.uptivue.ui.SettingsState
 import com.sl.uptivue.ui.WriteState
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.Instant
@@ -60,7 +60,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Destination(val title: Int, val symbol: String) {
+private enum class Destination(
+    val title: Int,
+    val symbol: String,
+) {
     OVERVIEW(R.string.overview, "◫"),
     CONTRACTS(R.string.contracts, "≡"),
     INCIDENTS(R.string.incidents, "◇"),
@@ -68,24 +71,35 @@ private enum class Destination(val title: Int, val symbol: String) {
     DIAGNOSTICS(R.string.diagnostics, "⊕"),
 }
 
-private fun ThemePreference.title(): Int = when (this) {
-    ThemePreference.SYSTEM -> R.string.system_theme
-    ThemePreference.LIGHT -> R.string.light_theme
-    ThemePreference.DARK -> R.string.dark_theme
-}
+private fun ThemePreference.title(): Int =
+    when (this) {
+        ThemePreference.SYSTEM -> R.string.system_theme
+        ThemePreference.LIGHT -> R.string.light_theme
+        ThemePreference.DARK -> R.string.dark_theme
+    }
 
-private val light = lightColorScheme(
-    primary = Color(0xFF2856B8), onPrimary = Color.White,
-    secondary = Color(0xFF087F76), background = Color(0xFFF4F7FB),
-    surface = Color.White, onSurface = Color(0xFF152337),
-    onBackground = Color(0xFF152337), onSurfaceVariant = Color(0xFF52647A),
-)
-private val dark = darkColorScheme(
-    primary = Color(0xFF8CACFF), onPrimary = Color(0xFF102349),
-    secondary = Color(0xFF5ED9BC), background = Color(0xFF101722),
-    surface = Color(0xFF1B2839), onSurface = Color(0xFFE5EDF8),
-    onBackground = Color(0xFFE5EDF8), onSurfaceVariant = Color(0xFF94A3B8),
-)
+private val light =
+    lightColorScheme(
+        primary = Color(0xFF2856B8),
+        onPrimary = Color.White,
+        secondary = Color(0xFF087F76),
+        background = Color(0xFFF4F7FB),
+        surface = Color.White,
+        onSurface = Color(0xFF152337),
+        onBackground = Color(0xFF152337),
+        onSurfaceVariant = Color(0xFF52647A),
+    )
+private val dark =
+    darkColorScheme(
+        primary = Color(0xFF8CACFF),
+        onPrimary = Color(0xFF102349),
+        secondary = Color(0xFF5ED9BC),
+        background = Color(0xFF101722),
+        surface = Color(0xFF1B2839),
+        onSurface = Color(0xFFE5EDF8),
+        onBackground = Color(0xFFE5EDF8),
+        onSurfaceVariant = Color(0xFF94A3B8),
+    )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,14 +126,16 @@ private fun Uptivue(model: EvidenceViewModel) {
                 )
             },
             bottomBar = {
-                if (!settings) NavigationBar {
-                    Destination.entries.forEach { item ->
-                        NavigationBarItem(
-                            selected = item == destination,
-                            onClick = { destination = item },
-                            icon = { Text(item.symbol) },
-                            label = { Text(stringResource(item.title)) },
-                        )
+                if (!settings) {
+                    NavigationBar {
+                        Destination.entries.forEach { item ->
+                            NavigationBarItem(
+                                selected = item == destination,
+                                onClick = { destination = item },
+                                icon = { Text(item.symbol) },
+                                label = { Text(stringResource(item.title)) },
+                            )
+                        }
                     }
                 }
             },
@@ -132,11 +148,15 @@ private fun Uptivue(model: EvidenceViewModel) {
                 if (settings) {
                     item { Text(stringResource(R.string.theme), style = MaterialTheme.typography.titleLarge) }
                     when (settingsState) {
-                        SettingsState.Loading -> item { Text(stringResource(R.string.working)) }
+                        SettingsState.Loading -> {
+                            item { Text(stringResource(R.string.working)) }
+                        }
+
                         SettingsState.Unavailable -> {
                             item { Text(stringResource(R.string.settings_unavailable)) }
                             item { OutlinedButton(onClick = model::retrySettings) { Text(stringResource(R.string.retry)) } }
                         }
+
                         is SettingsState.Ready -> {
                             items(ThemePreference.entries) { mode ->
                                 FilterChip(
@@ -156,8 +176,11 @@ private fun Uptivue(model: EvidenceViewModel) {
                             item { InfoCard(R.string.coverage_unknown, R.string.no_monitoring) }
                             item { InfoCard(R.string.local_only, R.string.foundation_description) }
                         }
-                        Destination.CONTRACTS, Destination.INCIDENTS ->
+
+                        Destination.CONTRACTS, Destination.INCIDENTS -> {
                             item { InfoCard(R.string.unavailable, R.string.no_monitoring) }
+                        }
+
                         Destination.DIAGNOSTICS -> {
                             item { InfoCard(R.string.storage_test, R.string.test_explanation) }
                             item {
@@ -166,28 +189,35 @@ private fun Uptivue(model: EvidenceViewModel) {
                                 }
                             }
                             item {
-                                val status = when (write) {
-                                    WriteState.IDLE -> R.string.test_idle
-                                    WriteState.BUSY -> R.string.working
-                                    WriteState.RECORDED -> R.string.test_recorded
-                                    WriteState.FULL -> R.string.test_full
-                                    WriteState.DELETED -> R.string.tests_deleted
-                                    WriteState.FAILED -> R.string.storage_unavailable
-                                }
+                                val status =
+                                    when (write) {
+                                        WriteState.IDLE -> R.string.test_idle
+                                        WriteState.BUSY -> R.string.working
+                                        WriteState.RECORDED -> R.string.test_recorded
+                                        WriteState.FULL -> R.string.test_full
+                                        WriteState.DELETED -> R.string.tests_deleted
+                                        WriteState.FAILED -> R.string.storage_unavailable
+                                    }
                                 Text(stringResource(status))
                             }
                         }
+
                         Destination.HISTORY -> {
                             item { Text(stringResource(R.string.test_explanation)) }
                             when (val state = history) {
-                                HistoryState.Loading -> item { Text(stringResource(R.string.working)) }
+                                HistoryState.Loading -> {
+                                    item { Text(stringResource(R.string.working)) }
+                                }
+
                                 HistoryState.Unavailable -> {
                                     item { Text(stringResource(R.string.storage_unavailable)) }
                                     item { OutlinedButton(onClick = model::retryHistory) { Text(stringResource(R.string.retry)) } }
                                 }
+
                                 is HistoryState.Ready -> {
-                                    if (state.rows.isEmpty()) item { Text(stringResource(R.string.no_tests)) }
-                                    else {
+                                    if (state.rows.isEmpty()) {
+                                        item { Text(stringResource(R.string.no_tests)) }
+                                    } else {
                                         item {
                                             OutlinedButton(enabled = write != WriteState.BUSY, onClick = model::delete) {
                                                 Text(stringResource(R.string.delete_tests))
@@ -197,10 +227,15 @@ private fun Uptivue(model: EvidenceViewModel) {
                                         items(state.rows, key = { it.evidenceId }) { row ->
                                             Card {
                                                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                    Text(stringResource(R.string.storage_test), style = MaterialTheme.typography.titleMedium)
-                                                    val time = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM)
-                                                        .withZone(ZoneId.systemDefault())
-                                                        .format(Instant.ofEpochMilli(row.wallTimeMillis))
+                                                    Text(
+                                                        stringResource(R.string.storage_test),
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                    )
+                                                    val time =
+                                                        DateTimeFormatter
+                                                            .ofLocalizedDateTime(FormatStyle.MEDIUM)
+                                                            .withZone(ZoneId.systemDefault())
+                                                            .format(Instant.ofEpochMilli(row.wallTimeMillis))
                                                     Text(time)
                                                     Text(stringResource(R.string.point_coverage))
                                                 }
@@ -218,7 +253,10 @@ private fun Uptivue(model: EvidenceViewModel) {
 }
 
 @Composable
-private fun InfoCard(title: Int, description: Int) {
+private fun InfoCard(
+    title: Int,
+    description: Int,
+) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(title), style = MaterialTheme.typography.titleMedium)

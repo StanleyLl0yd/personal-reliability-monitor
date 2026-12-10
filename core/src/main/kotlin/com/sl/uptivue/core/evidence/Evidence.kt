@@ -3,8 +3,11 @@ package com.sl.uptivue.core.evidence
 import java.util.UUID
 
 enum class Source { LOCAL_STORAGE_TEST }
+
 enum class Provenance { USER_REQUESTED_TEST }
+
 enum class Outcome { TEST_RECORDED }
+
 enum class Coverage { POINT_ONLY, UNKNOWN }
 
 data class Evidence(
@@ -27,15 +30,18 @@ data class Evidence(
 }
 
 object EvidenceFactory {
-    fun storageTest(wallTimeMillis: Long, elapsedRealtimeMillis: Long, sessionId: UUID) =
-        Evidence(
-            id = UUID.randomUUID(),
-            source = Source.LOCAL_STORAGE_TEST,
-            provenance = Provenance.USER_REQUESTED_TEST,
-            wallTimeMillis = wallTimeMillis,
-            elapsedRealtimeMillis = elapsedRealtimeMillis,
-            sessionId = sessionId,
-            outcome = Outcome.TEST_RECORDED,
-            coverage = Coverage.POINT_ONLY,
-        )
+    fun storageTest(
+        wallTimeMillis: Long,
+        elapsedRealtimeMillis: Long,
+        sessionId: UUID,
+    ) = Evidence(
+        id = UUID.randomUUID(),
+        source = Source.LOCAL_STORAGE_TEST,
+        provenance = Provenance.USER_REQUESTED_TEST,
+        wallTimeMillis = wallTimeMillis,
+        elapsedRealtimeMillis = elapsedRealtimeMillis,
+        sessionId = sessionId,
+        outcome = Outcome.TEST_RECORDED,
+        coverage = Coverage.POINT_ONLY,
+    )
 }

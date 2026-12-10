@@ -19,10 +19,10 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "test_evidence", indices = [Index(value = ["evidenceId"], unique = true)])
 data class TestEvidenceRow(
@@ -69,8 +69,11 @@ abstract class EvidenceDatabase : RoomDatabase() {
 object EvidenceModule {
     @Provides
     @Singleton
-    fun database(@ApplicationContext context: Context): EvidenceDatabase =
-        Room.databaseBuilder(context, EvidenceDatabase::class.java, "evidence.db")
+    fun database(
+        @ApplicationContext context: Context,
+    ): EvidenceDatabase =
+        Room
+            .databaseBuilder(context, EvidenceDatabase::class.java, "evidence.db")
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
             .build()
 
@@ -79,25 +82,34 @@ object EvidenceModule {
 }
 
 @Singleton
-class EvidenceRepository @Inject constructor(private val dao: TestEvidenceDao) {
-    private val sessionId = UUID.randomUUID()
-    val history = dao.history()
+class EvidenceRepository
+    @Inject
+    constructor(
+        private val dao: TestEvidenceDao,
+    ) {
+        private val sessionId = UUID.randomUUID()
+        val history = dao.history()
 
-    suspend fun recordTest(): Boolean {
-        val evidence = EvidenceFactory.storageTest(
-            System.currentTimeMillis(), SystemClock.elapsedRealtime(), sessionId,
-        )
-        return dao.record(TestEvidenceRow(
-            evidenceId = evidence.id.toString(),
-            source = evidence.source.name,
-            provenance = evidence.provenance.name,
-            wallTimeMillis = evidence.wallTimeMillis,
-            elapsedRealtimeMillis = evidence.elapsedRealtimeMillis,
-            sessionId = evidence.sessionId.toString(),
-            outcome = evidence.outcome.name,
-            coverage = evidence.coverage.name,
-        ))
+        suspend fun recordTest(): Boolean {
+            val evidence =
+                EvidenceFactory.storageTest(
+                    System.currentTimeMillis(),
+                    SystemClock.elapsedRealtime(),
+                    sessionId,
+                )
+            return dao.record(
+                TestEvidenceRow(
+                    evidenceId = evidence.id.toString(),
+                    source = evidence.source.name,
+                    provenance = evidence.provenance.name,
+                    wallTimeMillis = evidence.wallTimeMillis,
+                    elapsedRealtimeMillis = evidence.elapsedRealtimeMillis,
+                    sessionId = evidence.sessionId.toString(),
+                    outcome = evidence.outcome.name,
+                    coverage = evidence.coverage.name,
+                ),
+            )
+        }
+
+        suspend fun deleteTests() = dao.deleteTests()
     }
-
-    suspend fun deleteTests() = dao.deleteTests()
-}
