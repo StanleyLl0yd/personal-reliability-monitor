@@ -28,14 +28,13 @@ class AvailabilityStorageTest {
                 db.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
                 db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ed4edcd4e557fe29260a02014eb405bd')")
                 db.execSQL("INSERT INTO test_evidence (evidenceId,source,provenance,wallTimeMillis,elapsedRealtimeMillis,sessionId,outcome,coverage) VALUES (?,?,?,?,?,?,?,?)",
-                    arrayOf(firstTestId, "LOCAL_STORAGE_TEST", "USER_REQUESTED_TEST", 100L, 10L, UUID.randomUUID().toString(), "TEST_RECORDED", "POINT_ONLY"))
+                    arrayOf<Any>(firstTestId, "LOCAL_STORAGE_TEST", "USER_REQUESTED_TEST", 100L, 10L, UUID.randomUUID().toString(), "TEST_RECORDED", "POINT_ONLY"))
                 db.version = 1
             }
             val keyCipher = EndpointCipher()
             var savedId: UUID? = null
             val endpoint = "https://example.test/fixture"
-            Room.databaseBuilder(context, EvidenceDatabase::class.java, name)
-                .addMigrations(AVAILABILITY_MIGRATION).build().use { database ->
+            withDatabase(name) { database ->
                     assertEquals(firstTestId, database.tests().history().first().single().evidenceId)
                     val store = AvailabilityStore(database.availability(), keyCipher)
                     val id = requireNotNull(store.create(requireNotNull(HttpsEndpoint.parse(endpoint)), 0))
@@ -55,8 +54,7 @@ class AvailabilityStorageTest {
                     assertEquals(ContractOutcome.OBSERVED_SUCCESS, timeline.latest?.outcome)
                     assertEquals(recovered.id, timeline.incidents.single().recovery?.id)
                 }
-            Room.databaseBuilder(context, EvidenceDatabase::class.java, name)
-                .addMigrations(AVAILABILITY_MIGRATION).build().use { database ->
+            withDatabase(name) { database ->
                     val id = requireNotNull(savedId)
                     val store = AvailabilityStore(database.availability(), EndpointCipher())
                     assertEquals(endpoint, store.load(id)?.address())
@@ -76,6 +74,17 @@ class AvailabilityStorageTest {
             context.deleteDatabase(name)
         }
         Unit
+    }
+
+    private suspend fun withDatabase(name: String, action: suspend (EvidenceDatabase) -> Unit) {
+        val database = Room.databaseBuilder(context, EvidenceDatabase::class.java, name)
+            .addMigrations(AVAILABILITY_MIGRATION)
+            .build()
+        try {
+            action(database)
+        } finally {
+            database.close()
+        }
     }
 
     @Test fun keystoreCipherBindsIdentityAndRejectsTampering() {
