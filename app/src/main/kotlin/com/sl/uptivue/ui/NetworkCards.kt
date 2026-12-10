@@ -37,6 +37,7 @@ fun LazyListScope.networkOverview(state: NetworkUiState) {
                 Text(contract.address ?: stringResource(R.string.network_endpoint_unavailable))
                 Text(stringResource(R.string.network_last_result, stringResource(latest.outcome.label())))
                 Text(formatTime(latest.latest.completedWallMillis))
+                state.history?.records?.lastOrNull()?.let { ObservedPath(it) }
                 Text(stringResource(R.string.network_unresolved, state.history?.timeline?.incidents?.count { it.recovery == null } ?: 0))
             }
         }
@@ -108,6 +109,7 @@ fun LazyListScope.networkDiagnostics(state: NetworkUiState, model: AvailabilityV
                 Text(formatTime(latest.latest.completedWallMillis))
                 Text(resultDescription(latest.latest.outcome))
                 latest.latest.scopeGap?.let { Text(stringResource(R.string.network_scope_gap, stringResource(it.label()))) }
+                state.history?.records?.lastOrNull()?.let { ObservedPath(it) }
             }
         }
     }
@@ -120,7 +122,7 @@ fun LazyListScope.networkHistory(state: NetworkUiState, model: AvailabilityViewM
         Text(stringResource(R.string.network_history), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.network_manual_coverage))
         NetworkStatus(state)
-        if (records.isEmpty()) Text(stringResource(R.string.network_no_check))
+        if (records.isEmpty() && state.notice != NetworkNotice.FAILED && !state.busy()) Text(stringResource(R.string.network_no_check))
     }
     if (records.isNotEmpty()) item("network-clear-history") {
         ConfirmDelete(state, R.string.network_clear_history, R.string.network_clear_history_explanation, model::deleteHistory)
@@ -137,7 +139,7 @@ fun LazyListScope.networkIncidents(state: NetworkUiState, model: AvailabilityVie
     item("network-incident-heading") {
         NetworkStatus(state)
         Text(stringResource(R.string.network_incident_explanation))
-        if (incidents.isEmpty()) Text(stringResource(R.string.network_no_incident))
+        if (incidents.isEmpty() && state.notice != NetworkNotice.FAILED && !state.busy()) Text(stringResource(R.string.network_no_incident))
     }
     if (history != null) {
         val byId = history.records.associateBy { it.evidenceId }
@@ -245,6 +247,32 @@ private fun ObservationDetails(row: AvailabilityObservationRow) {
     Text(resultDescription(evidence.outcome))
     evidence.scopeGap?.let { Text(stringResource(R.string.network_scope_gap, stringResource(it.label()))) }
     Text(stringResource(R.string.network_duration, row.completedElapsedMillis - row.startedElapsedMillis))
+    ObservedPath(row)
+}
+
+@Composable
+private fun ObservedPath(row: AvailabilityObservationRow) {
+    val context = row.pathCapabilities()
+    if (context == null) {
+        Text(stringResource(R.string.network_observed_context_unknown))
+        return
+    }
+    val names = mutableListOf<String>()
+    for (transport in context.transports.sortedBy { it.ordinal }) {
+        names += stringResource(transport.label())
+    }
+    Text(stringResource(R.string.network_observed_transports, names.joinToString(", ")))
+    Text(stringResource(if (context.validatedByPlatform) R.string.network_platform_validated else R.string.network_platform_not_validated))
+    Text(stringResource(if (context.metered) R.string.network_metered else R.string.network_unmetered))
+    Text(stringResource(R.string.network_context_limit))
+}
+
+private fun NetworkTransport.label(): Int = when (this) {
+    NetworkTransport.WIFI -> R.string.network_wifi
+    NetworkTransport.CELLULAR -> R.string.network_cellular
+    NetworkTransport.ETHERNET -> R.string.network_ethernet
+    NetworkTransport.VPN -> R.string.network_vpn
+    NetworkTransport.OTHER -> R.string.network_other
 }
 
 @Composable

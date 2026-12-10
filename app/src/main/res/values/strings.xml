@@ -91,4 +91,16 @@
     <string name="network_cancelled_gap">Cancelled</string>
     <string name="network_restricted">Network access restricted</string>
     <string name="network_context_unknown">Network context unavailable</string>
+    <string name="network_observed_context_unknown">Observed network context: unavailable.</string>
+    <string name="network_observed_transports">Observed default network: %1$s</string>
+    <string name="network_platform_validated">Android marked this network as validated.</string>
+    <string name="network_platform_not_validated">Android had not marked this network as validated.</string>
+    <string name="network_metered">Android reported a metered network.</string>
+    <string name="network_unmetered">Android reported an unmetered network.</string>
+    <string name="network_context_limit">These are observations at the start of the check, not proof of the route used or endpoint availability.</string>
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_cellular">Mobile network</string>
+    <string name="network_ethernet">Ethernet</string>
+    <string name="network_vpn">VPN</string>
+    <string name="network_other">Other</string>
 </resources>

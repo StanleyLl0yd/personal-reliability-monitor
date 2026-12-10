@@ -48,6 +48,20 @@ data class AvailabilityObservationRow(
     val platformValidated: Boolean?,
     val metered: Boolean?,
 ) {
+    fun pathCapabilities(): PathCapabilities? {
+        val encoded = transports ?: return null
+        val internet = platformInternet ?: return null
+        val validated = platformValidated ?: return null
+        val isMetered = metered ?: return null
+        val decoded = try {
+            encoded.split(',').map(NetworkTransport::valueOf).toSet()
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
+        if (decoded.isEmpty()) return null
+        return PathCapabilities(decoded, internet, validated, isMetered)
+    }
+
     fun evidence(): ProbeEvidence {
         val outcome = when (outcomeKind) {
             "HTTP" -> ProbeOutcome.HttpResponse(requireNotNull(httpStatus))

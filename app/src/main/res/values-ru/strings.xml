@@ -91,4 +91,16 @@
     <string name="network_cancelled_gap">Отменено</string>
     <string name="network_restricted">Сетевой доступ ограничен</string>
     <string name="network_context_unknown">Сетевой контекст недоступен</string>
+    <string name="network_observed_context_unknown">Наблюдаемый сетевой контекст недоступен.</string>
+    <string name="network_observed_transports">Наблюдаемая сеть по умолчанию: %1$s</string>
+    <string name="network_platform_validated">Android отметил эту сеть как прошедшую проверку подключения.</string>
+    <string name="network_platform_not_validated">Android не отметил эту сеть как прошедшую проверку подключения.</string>
+    <string name="network_metered">Android сообщил, что сеть тарифицируется по объёму трафика.</string>
+    <string name="network_unmetered">Android сообщил, что сеть не тарифицируется по объёму трафика.</string>
+    <string name="network_context_limit">Это наблюдения в начале проверки, а не доказательство фактического маршрута запроса или доступности ресурса.</string>
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_cellular">Мобильная сеть</string>
+    <string name="network_ethernet">Ethernet</string>
+    <string name="network_vpn">VPN</string>
+    <string name="network_other">Другая сеть</string>
 </resources>

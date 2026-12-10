@@ -31,6 +31,15 @@ class AvailabilityObservationTest {
         assertEquals(ContractOutcome.UNKNOWN, assessment.assessment.outcome)
     }
 
+    @Test fun pathContextRoundTripAndIncompleteContextRemainsUnknown() {
+        val capabilities = PathCapabilities(setOf(NetworkTransport.WIFI, NetworkTransport.VPN), true, false, true)
+        val row = AvailabilityObservationRow.from(evidence(ProbeOutcome.HttpResponse(200)), capabilities)
+        assertEquals(capabilities, row.pathCapabilities())
+        assertNull(row.copy(platformValidated = null).pathCapabilities())
+        assertNull(row.copy(transports = "UNKNOWN_FUTURE_TRANSPORT").pathCapabilities())
+        assertNull(row.copy(transports = null).pathCapabilities())
+    }
+
     @Test fun invalidPersistedDataFailsClosed() {
         val row = AvailabilityObservationRow.from(evidence(ProbeOutcome.HttpResponse(200)), null).copy(sequence = 9)
         for (invalid in listOf(row.copy(outcomeKind = "OTHER"), row.copy(httpStatus = 600), row.copy(detail = "DNS"))) {
