@@ -2,7 +2,7 @@ name: M2 optimized network journey
 
 on:
   push:
-    branches: [m2/availability-contract]
+    branches: [m2/network-hardening]
 
 permissions: {}
 
@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   release-checks:
-    if: github.ref == 'refs/heads/m2/availability-contract'
+    if: github.ref == 'refs/heads/m2/network-hardening'
     env:
       UPTIVUE_CI_BLACKBOX: 'true'
     runs-on: ubuntu-24.04

@@ -44,7 +44,11 @@ class EndpointCipher
                 require(value.size in MIN_CIPHERTEXT_BYTES..MAX_CIPHERTEXT_BYTES)
                 require(value[0] == FORMAT)
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-                cipher.init(Cipher.DECRYPT_MODE, key(create = false), GCMParameterSpec(TAG_BITS, value, FORMAT_BYTES, IV_BYTES))
+                cipher.init(
+                    Cipher.DECRYPT_MODE,
+                    key(create = false),
+                    GCMParameterSpec(TAG_BITS, value, FORMAT_BYTES, IV_BYTES),
+                )
                 cipher.updateAAD(aad(id))
                 val plain = cipher.doFinal(value, HEADER_BYTES, value.size - HEADER_BYTES)
                 try {

@@ -24,20 +24,30 @@ import com.sl.uptivue.data.network.ContractHistory
 
 @Suppress("FunctionNaming")
 @Composable
-internal fun ConfirmDelete(state: NetworkUiState, title: Int, explanation: Int, action: () -> Unit) {
+internal fun ConfirmDelete(
+    state: NetworkUiState,
+    title: Int,
+    explanation: Int,
+    action: () -> Unit,
+) {
     var visible by remember(state.selected) { mutableStateOf(false) }
     OutlinedButton(enabled = !state.busy(), onClick = { visible = true }) { Text(stringResource(title)) }
-    if (visible) AlertDialog(
-        onDismissRequest = { visible = false },
-        title = { Text(stringResource(title)) },
-        text = { Text(stringResource(explanation)) },
-        confirmButton = {
-            TextButton(onClick = { visible = false; action() }) { Text(stringResource(R.string.network_delete_confirm)) }
-        },
-        dismissButton = {
-            TextButton(onClick = { visible = false }) { Text(stringResource(R.string.network_cancel)) }
-        },
-    )
+    if (visible) {
+        AlertDialog(
+            onDismissRequest = { visible = false },
+            title = { Text(stringResource(title)) },
+            text = { Text(stringResource(explanation)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    visible = false
+                    action()
+                }) { Text(stringResource(R.string.network_delete_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { visible = false }) { Text(stringResource(R.string.network_cancel)) }
+            },
+        )
+    }
 }
 
 @Suppress("FunctionNaming")
@@ -51,17 +61,18 @@ internal fun NetworkCard(content: @Composable ColumnScope.() -> Unit) {
 @Suppress("FunctionNaming")
 @Composable
 internal fun NetworkStatus(state: NetworkUiState) {
-    val label = when (state.notice) {
-        NetworkNotice.IDLE -> return
-        NetworkNotice.BUSY -> R.string.working
-        NetworkNotice.SAVED -> R.string.network_saved
-        NetworkNotice.INVALID -> R.string.network_invalid
-        NetworkNotice.FULL -> R.string.network_full
-        NetworkNotice.RECORDED -> R.string.network_recorded
-        NetworkNotice.CANCELLED -> R.string.network_cancelled
-        NetworkNotice.DELETED -> R.string.network_deleted
-        NetworkNotice.FAILED -> R.string.network_failed
-    }
+    val label =
+        when (state.notice) {
+            NetworkNotice.IDLE -> return
+            NetworkNotice.BUSY -> R.string.working
+            NetworkNotice.SAVED -> R.string.network_saved
+            NetworkNotice.INVALID -> R.string.network_invalid
+            NetworkNotice.FULL -> R.string.network_full
+            NetworkNotice.RECORDED -> R.string.network_recorded
+            NetworkNotice.CANCELLED -> R.string.network_cancelled
+            NetworkNotice.DELETED -> R.string.network_deleted
+            NetworkNotice.FAILED -> R.string.network_failed
+        }
     Text(stringResource(label))
 }
 
@@ -97,7 +108,11 @@ internal fun ObservedPath(row: AvailabilityObservationRow) {
         names += stringResource(transport.label())
     }
     Text(stringResource(R.string.network_observed_transports, names.joinToString(", ")))
-    Text(stringResource(if (context.validatedByPlatform) R.string.network_platform_validated else R.string.network_platform_not_validated))
+    Text(
+        stringResource(
+            if (context.validatedByPlatform) R.string.network_platform_validated else R.string.network_platform_not_validated,
+        ),
+    )
     Text(stringResource(if (context.metered) R.string.network_metered else R.string.network_unmetered))
     Text(stringResource(R.string.network_context_limit))
 }

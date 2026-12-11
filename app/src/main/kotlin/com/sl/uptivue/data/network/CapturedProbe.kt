@@ -19,43 +19,56 @@ internal data class CapturedProbe(
     val scopeGap: CoverageGap?,
 )
 
-internal class ProbeClock(val elapsed: () -> Long, val wall: () -> Long)
+internal class ProbeClock(
+    val elapsed: () -> Long,
+    val wall: () -> Long,
+)
+
+internal class ProbePathSource(
+    val initial: DefaultPathSnapshot,
+    val prepare: suspend () -> DefaultPathSnapshot,
+    val snapshot: () -> DefaultPathSnapshot,
+)
 
 internal suspend fun captureManualProbe(
-    initial: DefaultPathSnapshot,
+    path: ProbePathSource,
     clock: ProbeClock,
-    prepare: suspend () -> DefaultPathSnapshot,
-    snapshot: () -> DefaultPathSnapshot,
     check: suspend () -> ProbeOutcome,
     onCancelled: suspend (CapturedProbe) -> Unit,
 ): CapturedProbe {
-    var before = initial
+    var before = path.initial
     var started = clock.elapsed()
 
-    fun capture(outcome: ProbeOutcome, gap: CoverageGap? = null) =
-        CapturedProbe(before, started, clock.elapsed(), clock.wall(), outcome, gap)
+    fun capture(
+        outcome: ProbeOutcome,
+        gap: CoverageGap? = null,
+    ) = CapturedProbe(before, started, clock.elapsed(), clock.wall(), outcome, gap)
 
     return try {
-        before = prepare()
+        before = path.prepare()
         currentCoroutineContext().ensureActive()
-        val unavailable = when (before.status) {
-            DefaultPathStatus.NO_DEFAULT_NETWORK -> CoverageGap.NO_DEFAULT_NETWORK
-            DefaultPathStatus.RESTRICTED -> CoverageGap.RESTRICTED
-            DefaultPathStatus.UNKNOWN -> CoverageGap.UNAVAILABLE
-            DefaultPathStatus.OBSERVED -> null
-        }
+        val unavailable =
+            when (before.status) {
+                DefaultPathStatus.NO_DEFAULT_NETWORK -> CoverageGap.NO_DEFAULT_NETWORK
+                DefaultPathStatus.RESTRICTED -> CoverageGap.RESTRICTED
+                DefaultPathStatus.UNKNOWN -> CoverageGap.UNAVAILABLE
+                DefaultPathStatus.OBSERVED -> null
+            }
         if (unavailable != null) {
             capture(ProbeOutcome.Unobserved(unavailable))
         } else {
             started = clock.elapsed()
             val outcome = check()
-            val after = snapshot()
-            val gap = when {
-                after.status == DefaultPathStatus.RESTRICTED -> CoverageGap.RESTRICTED
-                after.status != DefaultPathStatus.OBSERVED ||
-                    !before.context.comparableTo(after.context) -> CoverageGap.PATH_CHANGED
-                else -> null
-            }
+            val after = path.snapshot()
+            val gap =
+                when {
+                    after.status == DefaultPathStatus.RESTRICTED -> CoverageGap.RESTRICTED
+
+                    after.status != DefaultPathStatus.OBSERVED ||
+                        !before.context.comparableTo(after.context) -> CoverageGap.PATH_CHANGED
+
+                    else -> null
+                }
             capture(outcome, gap)
         }
     } catch (cancelled: CancellationException) {

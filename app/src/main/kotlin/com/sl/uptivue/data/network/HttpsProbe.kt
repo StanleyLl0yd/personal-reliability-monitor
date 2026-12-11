@@ -30,13 +30,13 @@ class HttpsEndpoint private constructor(
     internal val url: HttpUrl,
 ) {
     companion object {
-        fun parse(input: String): HttpsEndpoint? {
-            return input.takeIf(::validInput)
+        fun parse(input: String): HttpsEndpoint? =
+            input
+                .takeIf(::validInput)
                 ?.takeIf(::validAuthority)
                 ?.toHttpUrlOrNull()
                 ?.takeIf(::validUrl)
                 ?.let(::HttpsEndpoint)
-        }
 
         internal const val MAX_ENDPOINT_LENGTH = 2048
 
@@ -57,8 +57,7 @@ class HttpsEndpoint private constructor(
                 url.encodedPassword.isEmpty() &&
                 noUrlExtras(url)
 
-        private fun noUrlExtras(url: HttpUrl): Boolean =
-            url.encodedQuery == null && url.encodedFragment == null
+        private fun noUrlExtras(url: HttpUrl): Boolean = url.encodedQuery == null && url.encodedFragment == null
     }
 
     override fun toString(): String = "HttpsEndpoint(redacted)"

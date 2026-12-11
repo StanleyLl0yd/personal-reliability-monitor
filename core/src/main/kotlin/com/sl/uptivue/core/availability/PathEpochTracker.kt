@@ -3,6 +3,7 @@ package com.sl.uptivue.core.availability
 import java.util.UUID
 
 enum class NetworkTransport { WIFI, CELLULAR, ETHERNET, VPN, OTHER }
+
 enum class DefaultPathStatus { OBSERVED, NO_DEFAULT_NETWORK, RESTRICTED, UNKNOWN }
 
 data class PathCapabilities(
@@ -18,7 +19,9 @@ data class DefaultPathSnapshot(
     val capabilities: PathCapabilities?,
 )
 
-class PathEpochTracker<N : Any>(private val sessionId: UUID) {
+class PathEpochTracker<N : Any>(
+    private val sessionId: UUID,
+) {
     private var network: N? = null
     private var capabilities: PathCapabilities? = null
     private var linkObserved = false
@@ -33,7 +36,10 @@ class PathEpochTracker<N : Any>(private val sessionId: UUID) {
         token = null
     }
 
-    fun capabilitiesChanged(value: N, updated: PathCapabilities) {
+    fun capabilitiesChanged(
+        value: N,
+        updated: PathCapabilities,
+    ) {
         if (value != network || updated == capabilities) return
         capabilities = updated.copy(transports = updated.transports.toSet())
         renew()
@@ -45,7 +51,10 @@ class PathEpochTracker<N : Any>(private val sessionId: UUID) {
         renew()
     }
 
-    fun blockedChanged(value: N, updated: Boolean) {
+    fun blockedChanged(
+        value: N,
+        updated: Boolean,
+    ) {
         if (value != network || blocked == updated) return
         blocked = updated
         renew()
@@ -76,6 +85,5 @@ class PathEpochTracker<N : Any>(private val sessionId: UUID) {
         token = if (capabilities != null && linkObserved && blocked == false) UUID.randomUUID() else null
     }
 
-    private fun unknown(status: DefaultPathStatus) =
-        DefaultPathSnapshot(ProbeContext(sessionId, null), status, null)
+    private fun unknown(status: DefaultPathStatus) = DefaultPathSnapshot(ProbeContext(sessionId, null), status, null)
 }

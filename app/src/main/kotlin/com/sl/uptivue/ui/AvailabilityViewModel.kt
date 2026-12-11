@@ -9,8 +9,6 @@ import com.sl.uptivue.data.network.ManualAvailabilityCheck
 import com.sl.uptivue.data.network.ManualCheckResult
 import com.sl.uptivue.data.network.StoredContractSummary
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.util.UUID
-import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -18,6 +16,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
+import javax.inject.Inject
 
 internal const val MAX_GRACE_SECONDS = 86_400L
 internal const val MILLIS_PER_SECOND = 1000L
@@ -35,104 +35,129 @@ data class NetworkUiState(
 )
 
 @HiltViewModel
-class AvailabilityViewModel @Inject constructor(
-    private val store: AvailabilityStore,
-    private val checks: ManualAvailabilityCheck,
-) : ViewModel() {
-    private val _state = MutableStateFlow(NetworkUiState())
-    val state = _state.asStateFlow()
-    private var task: Job? = null
+class AvailabilityViewModel
+    @Inject
+    constructor(
+        private val store: AvailabilityStore,
+        private val checks: ManualAvailabilityCheck,
+    ) : ViewModel() {
+        private val _state = MutableStateFlow(NetworkUiState())
+        val state = _state.asStateFlow()
+        private var task: Job? = null
 
-    init { refresh() }
-
-    fun refresh() = execute { load(_state.value.selected, NetworkNotice.IDLE) }
-
-    fun select(id: UUID) = execute { load(id, NetworkNotice.IDLE) }
-
-    fun create(address: String, graceSeconds: String) {
-        if (task?.isActive == true) return
-        val endpoint = HttpsEndpoint.parse(address)
-        val seconds = graceSeconds.toLongOrNull()
-        if (endpoint == null || seconds == null || seconds !in 0L..MAX_GRACE_SECONDS) {
-            _state.value = _state.value.copy(notice = NetworkNotice.INVALID)
-            return
+        init {
+            refresh()
         }
-        execute {
-            val id = store.create(endpoint, seconds * MILLIS_PER_SECOND)
-            load(id ?: _state.value.selected, if (id == null) NetworkNotice.FULL else NetworkNotice.SAVED)
-        }
-    }
 
-    fun check() {
-        val id = _state.value.selected ?: return
-        execute(checking = true) {
-            val notice = when (checks.run(id)) {
-                ManualCheckResult.RECORDED -> NetworkNotice.RECORDED
-                ManualCheckResult.FULL -> NetworkNotice.FULL
-                ManualCheckResult.CONTRACT_UNAVAILABLE -> NetworkNotice.FAILED
+        fun refresh() = execute { load(_state.value.selected, NetworkNotice.IDLE) }
+
+        fun select(id: UUID) = execute { load(id, NetworkNotice.IDLE) }
+
+        fun create(
+            address: String,
+            graceSeconds: String,
+        ) {
+            if (task?.isActive == true) return
+            val endpoint = HttpsEndpoint.parse(address)
+            val seconds = graceSeconds.toLongOrNull()
+            if (endpoint == null || seconds == null || seconds !in 0L..MAX_GRACE_SECONDS) {
+                _state.value = _state.value.copy(notice = NetworkNotice.INVALID)
+                return
             }
-            load(id, notice)
-        }
-    }
-
-    fun delete(target: NetworkDeleteTarget) {
-        val id = _state.value.selected ?: return
-        execute {
-            val selection = when (target) {
-                NetworkDeleteTarget.CONTRACT -> {
-                    store.delete(id)
-                    null
-                }
-                NetworkDeleteTarget.HISTORY -> {
-                    store.clearHistory(id)
-                    id
-                }
+            execute {
+                val id = store.create(endpoint, seconds * MILLIS_PER_SECOND)
+                load(id ?: _state.value.selected, if (id == null) NetworkNotice.FULL else NetworkNotice.SAVED)
             }
-            load(selection, NetworkNotice.DELETED)
         }
-    }
 
-    fun cancelCheck() {
-        if (_state.value.checking) task?.cancel()
-    }
+        fun check() {
+            val id = _state.value.selected ?: return
+            execute(checking = true) {
+                val notice =
+                    when (checks.run(id)) {
+                        ManualCheckResult.RECORDED -> NetworkNotice.RECORDED
+                        ManualCheckResult.FULL -> NetworkNotice.FULL
+                        ManualCheckResult.CONTRACT_UNAVAILABLE -> NetworkNotice.FAILED
+                    }
+                load(id, notice)
+            }
+        }
 
-    fun pause() {
-        cancelCheck()
-        checks.stopObservation()
-    }
+        fun delete(target: NetworkDeleteTarget) {
+            val id = _state.value.selected ?: return
+            execute {
+                val selection =
+                    when (target) {
+                        NetworkDeleteTarget.CONTRACT -> {
+                            store.delete(id)
+                            null
+                        }
 
-    override fun onCleared() {
-        checks.stopObservation()
-        super.onCleared()
-    }
-
-    private fun execute(checking: Boolean = false, action: suspend () -> Unit) {
-        if (task?.isActive == true) return
-        _state.value = _state.value.copy(notice = NetworkNotice.BUSY, checking = checking)
-        task = viewModelScope.launch {
-            try {
-                action()
-            } catch (cancelled: CancellationException) {
-                if (checking) {
-                    withContext(NonCancellable) {
-                        try {
-                            load(_state.value.selected, NetworkNotice.CANCELLED)
-                        } catch (_: Exception) {
-                            _state.value = _state.value.copy(history = null, notice = NetworkNotice.FAILED, checking = false)
+                        NetworkDeleteTarget.HISTORY -> {
+                            store.clearHistory(id)
+                            id
                         }
                     }
-                }
-                throw cancelled
-            } catch (_: Exception) {
-                _state.value = _state.value.copy(history = null, notice = NetworkNotice.FAILED, checking = false)
+                load(selection, NetworkNotice.DELETED)
             }
         }
-    }
 
-    private suspend fun load(requested: UUID?, notice: NetworkNotice) {
-        val contracts = store.contracts()
-        val selected = requested?.takeIf { id -> contracts.any { it.id == id } } ?: contracts.firstOrNull()?.id
-        val history = selected?.let { store.history(it) }
-        _state.value = NetworkUiState(contracts, selected, history, notice)
+        fun cancelCheck() {
+            if (_state.value.checking) task?.cancel()
+        }
+
+        fun pause() {
+            cancelCheck()
+            checks.stopObservation()
+        }
+
+        override fun onCleared() {
+            checks.stopObservation()
+            super.onCleared()
+        }
+
+        private fun execute(
+            checking: Boolean = false,
+            action: suspend () -> Unit,
+        ) {
+            if (task?.isActive == true) return
+            _state.value = _state.value.copy(notice = NetworkNotice.BUSY, checking = checking)
+            task =
+                viewModelScope.launch {
+                    try {
+                        action()
+                    } catch (cancelled: CancellationException) {
+                        if (checking) {
+                            withContext(NonCancellable) {
+                                try {
+                                    load(_state.value.selected, NetworkNotice.CANCELLED)
+                                } catch (_: Exception) {
+                                    _state.value = _state.value.copy(
+                                        history = null,
+                                        notice = NetworkNotice.FAILED,
+                                        checking = false,
+                                    )
+                                }
+                            }
+                        }
+                        throw cancelled
+                    } catch (_: Exception) {
+                        _state.value = _state.value.copy(
+                            history = null,
+                            notice = NetworkNotice.FAILED,
+                            checking = false,
+                        )
+                    }
+                }
+        }
+
+        private suspend fun load(
+            requested: UUID?,
+            notice: NetworkNotice,
+        ) {
+            val contracts = store.contracts()
+            val selected = requested?.takeIf { id -> contracts.any { it.id == id } } ?: contracts.firstOrNull()?.id
+            val history = selected?.let { store.history(it) }
+            _state.value = NetworkUiState(contracts, selected, history, notice)
+        }
     }
-}

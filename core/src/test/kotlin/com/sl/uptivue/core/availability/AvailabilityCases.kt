@@ -15,7 +15,15 @@ object AvailabilityCases {
         scope: ProbeContext = context,
         wall: Long = 10000 + elapsed,
     ) = ProbeEvidence(
-        UUID(4, sequence), contract.id, contract.revision, sequence, wall, elapsed, elapsed, scope, outcome,
+        UUID(4, sequence),
+        contract.id,
+        contract.revision,
+        sequence,
+        wall,
+        elapsed,
+        elapsed,
+        scope,
+        outcome,
     )
 
     private fun assess(
@@ -85,8 +93,10 @@ object AvailabilityCases {
 
     fun httpStatusIsAnObservedExpectationNotACausalClaim() {
         for (code in listOf(200, 204, 299)) {
-            check(assess(probe(1, 0, ProbeOutcome.HttpResponse(code))).outcome ==
-                ContractOutcome.OBSERVED_SUCCESS)
+            check(
+                assess(probe(1, 0, ProbeOutcome.HttpResponse(code))).outcome ==
+                    ContractOutcome.OBSERVED_SUCCESS,
+            )
         }
         for (code in listOf(100, 301, 401, 404, 500, 599)) {
             val state = assess(probe(1, 0, ProbeOutcome.HttpResponse(code)))
@@ -97,12 +107,18 @@ object AvailabilityCases {
 
     fun duplicateAndOutOfOrderEvidenceDoNotAdvanceGrace() {
         val first = assess(probe(5, 2000))
-        check(AvailabilityEvaluator.evaluate(contract, first, first.latest) ==
-            AssessmentResult.Ignored(IgnoreReason.DUPLICATE))
-        check(AvailabilityEvaluator.evaluate(contract, first, probe(4, 5000)) ==
-            AssessmentResult.Ignored(IgnoreReason.OUT_OF_ORDER))
-        check(AvailabilityEvaluator.evaluate(contract, first, probe(6, 1999)) ==
-            AssessmentResult.Ignored(IgnoreReason.OUT_OF_ORDER))
+        check(
+            AvailabilityEvaluator.evaluate(contract, first, first.latest) ==
+                AssessmentResult.Ignored(IgnoreReason.DUPLICATE),
+        )
+        check(
+            AvailabilityEvaluator.evaluate(contract, first, probe(4, 5000)) ==
+                AssessmentResult.Ignored(IgnoreReason.OUT_OF_ORDER),
+        )
+        check(
+            AvailabilityEvaluator.evaluate(contract, first, probe(6, 1999)) ==
+                AssessmentResult.Ignored(IgnoreReason.OUT_OF_ORDER),
+        )
     }
 
     fun recoveryRequiresLaterComparableObservedSuccess() {
@@ -138,13 +154,19 @@ object AvailabilityCases {
     }
 
     fun foreignRevisionAndInvalidEvidenceRejected() {
-        check(runCatching { assess(probe(1, 1).copy(contractRevision = 2)) }.exceptionOrNull() is IllegalArgumentException)
-        check(runCatching { assess(probe(1, 1).copy(contractId = UUID(9, 9))) }
-            .exceptionOrNull() is IllegalArgumentException)
+        check(
+            runCatching { assess(probe(1, 1).copy(contractRevision = 2)) }.exceptionOrNull() is IllegalArgumentException,
+        )
+        check(
+            runCatching { assess(probe(1, 1).copy(contractId = UUID(9, 9))) }
+                .exceptionOrNull() is IllegalArgumentException,
+        )
         check(runCatching { contract.copy(graceMillis = -1) }.exceptionOrNull() is IllegalArgumentException)
         check(runCatching { ProbeOutcome.HttpResponse(600) }.exceptionOrNull() is IllegalArgumentException)
-        check(runCatching { probe(1, 1).copy(startedElapsedMillis = 2) }
-            .exceptionOrNull() is IllegalArgumentException)
+        check(
+            runCatching { probe(1, 1).copy(startedElapsedMillis = 2) }
+                .exceptionOrNull() is IllegalArgumentException,
+        )
         check(runCatching { probe(0, 1) }.exceptionOrNull() is IllegalArgumentException)
     }
 

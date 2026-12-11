@@ -51,10 +51,12 @@ class ManualAvailabilityCheck
 
             val observation =
                 captureManualProbe(
-                    initial = observer.snapshot(),
+                    path = ProbePathSource(
+                        initial = observer.snapshot(),
+                        prepare = { if (observer.start()) observer.awaitSnapshot() else observer.snapshot() },
+                        snapshot = observer::snapshot,
+                    ),
                     clock = ProbeClock(SystemClock::elapsedRealtime, System::currentTimeMillis),
-                    prepare = { if (observer.start()) observer.awaitSnapshot() else observer.snapshot() },
-                    snapshot = observer::snapshot,
                     check = { probe.check(contract.endpoint) },
                     onCancelled = { persist(it) },
                 )

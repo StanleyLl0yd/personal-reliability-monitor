@@ -15,7 +15,10 @@ data class AvailabilityTimeline internal constructor(
 )
 
 object AvailabilityReplay {
-    fun replay(contract: AvailabilityContract, records: Iterable<ProbeEvidence>): AvailabilityTimeline {
+    fun replay(
+        contract: AvailabilityContract,
+        records: Iterable<ProbeEvidence>,
+    ): AvailabilityTimeline {
         val seen = HashSet<UUID>()
         val incidents = IncidentAccumulator(contract)
         var latest: AvailabilityAssessment? = null
@@ -27,7 +30,10 @@ object AvailabilityReplay {
                 continue
             }
             when (val result = AvailabilityEvaluator.evaluate(contract, latest, record)) {
-                is AssessmentResult.Ignored -> ignored++
+                is AssessmentResult.Ignored -> {
+                    ignored++
+                }
+
                 is AssessmentResult.Accepted -> {
                     val assessment = result.assessment
                     latest = assessment
@@ -39,7 +45,9 @@ object AvailabilityReplay {
     }
 }
 
-private class IncidentAccumulator(private val contract: AvailabilityContract) {
+private class IncidentAccumulator(
+    private val contract: AvailabilityContract,
+) {
     private val incidents = mutableListOf<AvailabilityIncident>()
     private val open = mutableMapOf<ProbeContext, Int>()
 
@@ -57,10 +65,11 @@ private class IncidentAccumulator(private val contract: AvailabilityContract) {
         val context = assessment.latest.context
         if (context !in open) {
             open[context] = incidents.size
-            incidents += AvailabilityIncident(
-                requireNotNull(assessment.anchor).evidenceId,
-                assessment,
-            )
+            incidents +=
+                AvailabilityIncident(
+                    requireNotNull(assessment.anchor).evidenceId,
+                    assessment,
+                )
         }
     }
 

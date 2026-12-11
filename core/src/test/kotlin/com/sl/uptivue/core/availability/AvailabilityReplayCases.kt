@@ -10,8 +10,12 @@ object AvailabilityReplayCases {
     private val success = ProbeOutcome.HttpResponse(200)
     private val gap = ProbeOutcome.Unobserved(CoverageGap.PATH_CHANGED)
 
-    private fun probe(sequence: Long, elapsed: Long, result: ProbeOutcome = failed, context: ProbeContext = wifi) =
-        ProbeEvidence(UUID(14, sequence), rule.id, rule.revision, sequence, elapsed, elapsed, elapsed, context, result)
+    private fun probe(
+        sequence: Long,
+        elapsed: Long,
+        result: ProbeOutcome = failed,
+        context: ProbeContext = wifi,
+    ) = ProbeEvidence(UUID(14, sequence), rule.id, rule.revision, sequence, elapsed, elapsed, elapsed, context, result)
 
     fun deduplicatesViolationsAndKeepsEvidence() {
         val records = listOf(probe(1, 0), probe(2, 100), probe(3, 200), probe(4, 300, success))
@@ -30,7 +34,12 @@ object AvailabilityReplayCases {
         check(timeline.incidents.single().recovery == null)
         check(timeline.latest?.outcome == ContractOutcome.OBSERVED_SUCCESS)
         val recovered = AvailabilityReplay.replay(rule, records + probe(5, 400, success))
-        check(recovered.incidents.single().recovery?.id == probe(5, 400, success).id)
+        check(
+            recovered.incidents
+                .single()
+                .recovery
+                ?.id == probe(5, 400, success).id,
+        )
     }
 
     fun observedHttpSuccessWithScopeGapCannotCloseIncident() {
@@ -41,33 +50,57 @@ object AvailabilityReplayCases {
         check(timeline.latest?.latest == ambiguous)
         check(timeline.incidents.single().recovery == null)
         val retest = probe(4, 300, success)
-        check(AvailabilityReplay.replay(rule, initial + ambiguous + retest).incidents.single().recovery == retest)
+        check(
+            AvailabilityReplay
+                .replay(rule, initial + ambiguous + retest)
+                .incidents
+                .single()
+                .recovery == retest,
+        )
     }
 
     fun independentPathsAndRepeatIncident() {
-        val records = listOf(
-            probe(1, 0), probe(2, 100), probe(3, 200, context = vpn), probe(4, 300, context = vpn),
-            probe(5, 400, success), probe(6, 500), probe(7, 600),
-        )
+        val records =
+            listOf(
+                probe(1, 0),
+                probe(2, 100),
+                probe(3, 200, context = vpn),
+                probe(4, 300, context = vpn),
+                probe(5, 400, success),
+                probe(6, 500),
+                probe(7, 600),
+            )
         val timeline = AvailabilityReplay.replay(rule, records)
         check(timeline.incidents.size == 3)
         check(timeline.incidents[0].recovery?.id == records[4].id)
         check(timeline.incidents[1].recovery == null)
         check(timeline.incidents[2].recovery == null)
-        check(timeline.incidents[1].confirmation.latest.context == vpn)
+        check(
+            timeline.incidents[1]
+                .confirmation.latest.context == vpn,
+        )
     }
 
     fun overlappingSuccessAfterFurtherFailureCannotCloseIncident() {
-        val records = listOf(
-            probe(1, 0), probe(2, 100), probe(3, 300).copy(startedElapsedMillis = 200),
-            probe(4, 400, success).copy(startedElapsedMillis = 250),
-        )
+        val records =
+            listOf(
+                probe(1, 0),
+                probe(2, 100),
+                probe(3, 300).copy(startedElapsedMillis = 200),
+                probe(4, 400, success).copy(startedElapsedMillis = 250),
+            )
         val timeline = AvailabilityReplay.replay(rule, records)
         check(timeline.latest?.outcome == ContractOutcome.UNKNOWN)
         check(timeline.latest?.limitation == AssessmentLimitation.OVERLAPPING_OBSERVATIONS)
         check(timeline.incidents.single().recovery == null)
         val later = probe(5, 500, success)
-        check(AvailabilityReplay.replay(rule, records + later).incidents.single().recovery == later)
+        check(
+            AvailabilityReplay
+                .replay(rule, records + later)
+                .incidents
+                .single()
+                .recovery == later,
+        )
     }
 
     fun oldDuplicatesAndOutOfOrderAreIgnored() {

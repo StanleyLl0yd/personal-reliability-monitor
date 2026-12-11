@@ -198,8 +198,14 @@ abstract class AvailabilityDao {
     open suspend fun append(row: AvailabilityObservationRow): AppendResult {
         val contract = contract(row.contractId)
         return when {
-            contract?.revision != row.contractRevision -> AppendResult.CONTRACT_CHANGED
-            observationCount() >= MAX_OBSERVATIONS -> AppendResult.FULL
+            contract?.revision != row.contractRevision -> {
+                AppendResult.CONTRACT_CHANGED
+            }
+
+            observationCount() >= MAX_OBSERVATIONS -> {
+                AppendResult.FULL
+            }
+
             else -> {
                 insertObservation(row)
                 AppendResult.RECORDED
@@ -242,8 +248,10 @@ val AVAILABILITY_MIGRATION =
                 "CREATE UNIQUE INDEX IF NOT EXISTS index_availability_observation_evidenceId ON " +
                     "availability_observation (evidenceId)",
             )
-            db.execSQL("CREATE INDEX IF NOT EXISTS index_availability_observation_contractId ON " +
-                    "availability_observation (contractId)")
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_availability_observation_contractId ON " +
+                    "availability_observation (contractId)",
+            )
         }
     }
 
