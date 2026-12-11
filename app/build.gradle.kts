@@ -1,5 +1,3 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -32,30 +30,14 @@ android {
         compose = true
     }
     val signingPath = providers.environmentVariable("UPTIVUE_CI_KEYSTORE").orNull
-    val releasePropertiesPath = providers.environmentVariable("UPTIVUE_RELEASE_SIGNING_PROPERTIES").orNull
     val ciBlackBox = providers.environmentVariable("UPTIVUE_CI_BLACKBOX").orNull == "true"
-    require(!ciBlackBox || (signingPath != null && releasePropertiesPath == null)) {
+    require(!ciBlackBox || signingPath != null) {
         "Black-box tests require disposable CI signing"
     }
-    require(signingPath == null || releasePropertiesPath == null) { "Conflicting signing configuration" }
+    require(providers.environmentVariable("UPTIVUE_RELEASE_SIGNING_PROPERTIES").orNull == null) {
+        "Permanent signing must not run inside Gradle"
+    }
     signingConfigs {
-        if (releasePropertiesPath != null) {
-            val properties =
-                Properties().apply {
-                    file(releasePropertiesPath).inputStream().use { load(it) }
-                }
-
-            fun required(name: String): String =
-                requireNotNull(properties.getProperty(name)?.takeIf { it.isNotEmpty() }) {
-                    "Missing release signing input: $name"
-                }
-            create("official") {
-                storeFile = file(required("storeFile"))
-                storePassword = required("storePassword")
-                keyAlias = required("keyAlias")
-                keyPassword = required("keyPassword")
-            }
-        }
         if (signingPath != null) {
             create("ciOnly") {
                 storeFile = file(signingPath)
@@ -74,7 +56,6 @@ android {
                 signingConfig = signingConfigs.getByName("ciOnly")
                 if (!ciBlackBox) proguardFiles("proguard-ci-instrumentation.pro")
             }
-            if (releasePropertiesPath != null) signingConfig = signingConfigs.getByName("official")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

@@ -35,3 +35,7 @@ Official references for practical verification:
 - https://www.rustore.ru/help/developers/publishing-and-verifying-apps/app-publication/new-version-app/upload-aab
 
 Planning approval only. Implementation and publication still require explicit authorization.
+
+## Implementation refinement pending independent verification
+
+For private acceptance, UV-ISR-005 remediation separates unsigned release compilation from signing on a distinct trusted station/account. Do not execute Gradle or arbitrary build commands with the permanent key. Transfer verified unsigned inputs and an independently trusted receipt digest, then sign with fixed trusted SDK/JDK tools and reverify identity/signatures. The existing permanent key, certificate verification, store-specific upload roles, protected release environment, secret isolation and all release gates remain unchanged. This is a more restrictive implementation of the accepted identity strategy, not authorization to change keys or provision a new production workflow. Actual store-signing implementation must undergo independent review; the old Password Generator implementation remains a reference, not a requirement to expose signing material to build logic. See docs/device-acceptance.md and docs/evidence/m1-isolated-signing.md.
