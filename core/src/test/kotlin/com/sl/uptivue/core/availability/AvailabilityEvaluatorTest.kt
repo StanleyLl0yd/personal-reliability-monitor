@@ -7,6 +7,7 @@ class AvailabilityEvaluatorTest {
     @Test fun direct() = AvailabilityCases.zeroGraceConfirmsDirectObservedFailure()
     @Test fun clear() = AvailabilityCases.successClearsPendingFailure()
     @Test fun coverage() = AvailabilityCases.missingCoverageNeverConfirmsFailureOrSuccess()
+    @Test fun rawScopeGap() = AvailabilityCases.rawOutcomesWithScopeGapRemainUnknown()
     @Test fun context() = AvailabilityCases.changedPathOrSessionRestartsGrace()
     @Test fun http() = AvailabilityCases.httpStatusIsAnObservedExpectationNotACausalClaim()
     @Test fun ordering() = AvailabilityCases.duplicateAndOutOfOrderEvidenceDoNotAdvanceGrace()

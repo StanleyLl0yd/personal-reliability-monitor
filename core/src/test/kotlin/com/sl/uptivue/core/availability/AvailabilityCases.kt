@@ -59,6 +59,19 @@ object AvailabilityCases {
         check(assess(probe(1, 1000, success, missingPath)).outcome == ContractOutcome.UNKNOWN)
     }
 
+    fun rawOutcomesWithScopeGapRemainUnknown() {
+        val first = assess(probe(1, 1000))
+        for (gap in CoverageGap.entries) {
+            for (outcome in listOf(success, fail)) {
+                val raw = probe(2, 5000, outcome).copy(scopeGap = gap)
+                val unknown = assess(raw, first)
+                check(unknown.latest == raw)
+                check(unknown.outcome == ContractOutcome.UNKNOWN && unknown.anchor == null)
+                check(assess(probe(3, 6000), unknown).outcome == ContractOutcome.GRACE_PENDING)
+            }
+        }
+    }
+
     fun changedPathOrSessionRestartsGrace() {
         val first = assess(probe(1, 1000))
         for (scope in listOf(
@@ -141,6 +154,7 @@ object AvailabilityCases {
         zeroGraceConfirmsDirectObservedFailure()
         successClearsPendingFailure()
         missingCoverageNeverConfirmsFailureOrSuccess()
+        rawOutcomesWithScopeGapRemainUnknown()
         changedPathOrSessionRestartsGrace()
         httpStatusIsAnObservedExpectationNotACausalClaim()
         duplicateAndOutOfOrderEvidenceDoNotAdvanceGrace()

@@ -33,6 +33,17 @@ object AvailabilityReplayCases {
         check(recovered.incidents.single().recovery?.id == probe(5, 400, success).id)
     }
 
+    fun observedHttpSuccessWithScopeGapCannotCloseIncident() {
+        val initial = listOf(probe(1, 0), probe(2, 100))
+        val ambiguous = probe(3, 200, success).copy(scopeGap = CoverageGap.PATH_CHANGED)
+        val timeline = AvailabilityReplay.replay(rule, initial + ambiguous)
+        check(timeline.latest?.outcome == ContractOutcome.UNKNOWN)
+        check(timeline.latest?.latest == ambiguous)
+        check(timeline.incidents.single().recovery == null)
+        val retest = probe(4, 300, success)
+        check(AvailabilityReplay.replay(rule, initial + ambiguous + retest).incidents.single().recovery == retest)
+    }
+
     fun independentPathsAndRepeatIncident() {
         val records = listOf(
             probe(1, 0), probe(2, 100), probe(3, 200, context = vpn), probe(4, 300, context = vpn),
@@ -102,6 +113,7 @@ object AvailabilityReplayCases {
     fun runAll() {
         deduplicatesViolationsAndKeepsEvidence()
         unknownAndDifferentPathDoNotResolveIncident()
+        observedHttpSuccessWithScopeGapCannotCloseIncident()
         independentPathsAndRepeatIncident()
         overlappingSuccessAfterFurtherFailureCannotCloseIncident()
         oldDuplicatesAndOutOfOrderAreIgnored()

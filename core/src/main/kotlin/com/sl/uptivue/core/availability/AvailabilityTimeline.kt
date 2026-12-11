@@ -36,15 +36,19 @@ object AvailabilityReplay {
                         ContractOutcome.CONFIRMED_VIOLATION -> {
                             if (record.context !in open) {
                                 open[record.context] = incidents.size
-                                incidents += AvailabilityIncident(requireNotNull(assessment.anchor).evidenceId, assessment)
+                                incidents += AvailabilityIncident(
+                                    requireNotNull(assessment.anchor).evidenceId,
+                                    assessment,
+                                )
                             }
                         }
                         ContractOutcome.OBSERVED_SUCCESS -> {
-                            val index = open[record.context] ?: continue
-                            val incident = incidents[index]
-                            if (AvailabilityEvaluator.verifiesRecovery(contract, incident.confirmation, assessment)) {
-                                incidents[index] = incident.copy(recovery = record)
-                                open.remove(record.context)
+                            open[record.context]?.let { index ->
+                                val incident = incidents[index]
+                                if (AvailabilityEvaluator.verifiesRecovery(contract, incident.confirmation, assessment)) {
+                                    incidents[index] = incident.copy(recovery = record)
+                                    open.remove(record.context)
+                                }
                             }
                         }
                         ContractOutcome.GRACE_PENDING, ContractOutcome.UNKNOWN -> Unit

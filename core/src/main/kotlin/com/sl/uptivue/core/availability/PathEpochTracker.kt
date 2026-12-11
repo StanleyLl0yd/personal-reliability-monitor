@@ -61,11 +61,13 @@ class PathEpochTracker<N : Any>(private val sessionId: UUID) {
     }
 
     fun snapshot(actual: N?): DefaultPathSnapshot {
-        if (actual == null) return unknown(DefaultPathStatus.NO_DEFAULT_NETWORK)
-        if (actual == network && blocked == true) return unknown(DefaultPathStatus.RESTRICTED)
         val current = token
-        if (actual != network || current == null) return unknown(DefaultPathStatus.UNKNOWN)
-        return DefaultPathSnapshot(ProbeContext(sessionId, current), DefaultPathStatus.OBSERVED, capabilities)
+        return when {
+            actual == null -> unknown(DefaultPathStatus.NO_DEFAULT_NETWORK)
+            actual == network && blocked == true -> unknown(DefaultPathStatus.RESTRICTED)
+            actual != network || current == null -> unknown(DefaultPathStatus.UNKNOWN)
+            else -> DefaultPathSnapshot(ProbeContext(sessionId, current), DefaultPathStatus.OBSERVED, capabilities)
+        }
     }
 
     fun unavailable(): DefaultPathSnapshot = unknown(DefaultPathStatus.UNKNOWN)

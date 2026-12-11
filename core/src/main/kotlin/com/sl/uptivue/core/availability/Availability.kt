@@ -2,6 +2,11 @@ package com.sl.uptivue.core.availability
 
 import java.util.UUID
 
+private const val HTTP_STATUS_MIN = 100
+private const val HTTP_STATUS_MAX = 599
+private const val HTTP_SUCCESS_MIN = 200
+private const val HTTP_SUCCESS_MAX = 299
+
 data class AvailabilityContract(val id: UUID, val revision: Int, val graceMillis: Long) {
     init {
         require(revision > 0)
@@ -19,7 +24,9 @@ enum class CoverageGap { NO_DEFAULT_NETWORK, PATH_CHANGED, CANCELLED, RESTRICTED
 
 sealed interface ProbeOutcome {
     data class HttpResponse(val statusCode: Int) : ProbeOutcome {
-        init { require(statusCode in 100..599) }
+        init {
+            require(statusCode in HTTP_STATUS_MIN..HTTP_STATUS_MAX)
+        }
     }
     data class Failed(val failure: ProbeFailure) : ProbeOutcome
     data class Unobserved(val gap: CoverageGap) : ProbeOutcome
@@ -80,44 +87,65 @@ object AvailabilityEvaluator {
         current: ProbeEvidence,
     ): AssessmentResult {
         require(matches(contract, current))
-        if (previous != null) {
-            val last = previous.latest
-            require(matches(contract, last))
-            if (current.id == last.id) return AssessmentResult.Ignored(IgnoreReason.DUPLICATE)
-            if (current.sequence <= last.sequence ||
-                (current.context.sessionId == last.context.sessionId &&
-                    current.completedElapsedMillis < last.completedElapsedMillis)
-            ) {
-                return AssessmentResult.Ignored(IgnoreReason.OUT_OF_ORDER)
-            }
+        val ignored = previous?.let { prior ->
+            require(matches(contract, prior.latest))
+            ignoreReason(prior.latest, current)
         }
-        fun accepted(
-            outcome: ContractOutcome,
-            anchor: FailureAnchor? = null,
-            limitation: AssessmentLimitation? = null,
-        ) = AssessmentResult.Accepted(AvailabilityAssessment(current, outcome, anchor, limitation))
+        return if (ignored != null) {
+            AssessmentResult.Ignored(ignored)
+        } else {
+            AssessmentResult.Accepted(assess(contract, previous, current))
+        }
+    }
 
-        if (previous != null &&
-            current.context.sessionId == previous.latest.context.sessionId &&
-            current.startedElapsedMillis < previous.latest.completedElapsedMillis
-        ) {
-            return accepted(ContractOutcome.UNKNOWN, limitation = AssessmentLimitation.OVERLAPPING_OBSERVATIONS)
+    private fun ignoreReason(last: ProbeEvidence, current: ProbeEvidence): IgnoreReason? =
+        when {
+            current.id == last.id -> IgnoreReason.DUPLICATE
+            current.sequence <= last.sequence -> IgnoreReason.OUT_OF_ORDER
+            sameSession(last, current) &&
+                current.completedElapsedMillis < last.completedElapsedMillis -> IgnoreReason.OUT_OF_ORDER
+            else -> null
         }
 
-        if (current.scopeGap != null || current.outcome is ProbeOutcome.Unobserved || current.context.pathToken == null) {
-            return accepted(ContractOutcome.UNKNOWN)
+    private fun sameSession(first: ProbeEvidence, second: ProbeEvidence): Boolean =
+        first.context.sessionId == second.context.sessionId
+
+    private fun assess(
+        contract: AvailabilityContract,
+        previous: AvailabilityAssessment?,
+        current: ProbeEvidence,
+    ): AvailabilityAssessment {
+        val last = previous?.latest
+        val overlaps = last != null && sameSession(last, current) &&
+            current.startedElapsedMillis < last.completedElapsedMillis
+        return when {
+            overlaps -> AvailabilityAssessment(
+                current, ContractOutcome.UNKNOWN, null, AssessmentLimitation.OVERLAPPING_OBSERVATIONS,
+            )
+            current.scopeGap != null ||
+                current.outcome is ProbeOutcome.Unobserved ||
+                current.context.pathToken == null -> AvailabilityAssessment(current, ContractOutcome.UNKNOWN, null)
+            current.outcome is ProbeOutcome.HttpResponse &&
+                current.outcome.statusCode in HTTP_SUCCESS_MIN..HTTP_SUCCESS_MAX ->
+                AvailabilityAssessment(current, ContractOutcome.OBSERVED_SUCCESS, null)
+            else -> assessFailure(contract, previous, current)
         }
-        if (current.outcome is ProbeOutcome.HttpResponse && current.outcome.statusCode in 200..299) {
-            return accepted(ContractOutcome.OBSERVED_SUCCESS)
-        }
+    }
+
+    private fun assessFailure(
+        contract: AvailabilityContract,
+        previous: AvailabilityAssessment?,
+        current: ProbeEvidence,
+    ): AvailabilityAssessment {
         val anchor = previous?.anchor?.takeIf { it.context.comparableTo(current.context) }
             ?: FailureAnchor(current.id, current.completedElapsedMillis, current.context)
         val elapsed = current.completedElapsedMillis - anchor.completedElapsedMillis
-        return accepted(
-            if (elapsed >= contract.graceMillis) ContractOutcome.CONFIRMED_VIOLATION
-            else ContractOutcome.GRACE_PENDING,
-            anchor,
-        )
+        val outcome = if (elapsed >= contract.graceMillis) {
+            ContractOutcome.CONFIRMED_VIOLATION
+        } else {
+            ContractOutcome.GRACE_PENDING
+        }
+        return AvailabilityAssessment(current, outcome, anchor)
     }
 
     fun verifiesRecovery(
