@@ -1,14 +1,31 @@
 package com.sl.uptivue.data.network
 
-import androidx.room.*
+import androidx.room.Dao
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.sl.uptivue.core.availability.*
+import com.sl.uptivue.core.availability.AvailabilityContract
+import com.sl.uptivue.core.availability.AvailabilityReplay
+import com.sl.uptivue.core.availability.AvailabilityTimeline
+import com.sl.uptivue.core.availability.CoverageGap
+import com.sl.uptivue.core.availability.NetworkTransport
+import com.sl.uptivue.core.availability.PathCapabilities
+import com.sl.uptivue.core.availability.ProbeContext
+import com.sl.uptivue.core.availability.ProbeEvidence
+import com.sl.uptivue.core.availability.ProbeFailure
+import com.sl.uptivue.core.availability.ProbeOutcome
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 @Entity(tableName = "availability_contract")
 data class AvailabilityContractRow(
@@ -21,12 +38,14 @@ data class AvailabilityContractRow(
 
 @Entity(
     tableName = "availability_observation",
-    foreignKeys = [ForeignKey(
-        entity = AvailabilityContractRow::class,
-        parentColumns = ["id"],
-        childColumns = ["contractId"],
-        onDelete = ForeignKey.CASCADE,
-    )],
+    foreignKeys = [
+        ForeignKey(
+            entity = AvailabilityContractRow::class,
+            parentColumns = ["id"],
+            childColumns = ["contractId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
     indices = [Index(value = ["evidenceId"], unique = true), Index(value = ["contractId"])],
 )
 data class AvailabilityObservationRow(
@@ -49,37 +68,48 @@ data class AvailabilityObservationRow(
     val metered: Boolean?,
 ) {
     fun pathCapabilities(): PathCapabilities? {
-        val encoded = transports ?: return null
-        val internet = platformInternet ?: return null
-        val validated = platformValidated ?: return null
-        val isMetered = metered ?: return null
-        val decoded = try {
-            encoded.split(',').map(NetworkTransport::valueOf).toSet()
-        } catch (_: IllegalArgumentException) {
+        if (transports == null || platformInternet == null || platformValidated == null || metered == null) {
             return null
         }
-        if (decoded.isEmpty()) return null
-        return PathCapabilities(decoded, internet, validated, isMetered)
+        val decoded =
+            try {
+                transports.split(',').map(NetworkTransport::valueOf).toSet()
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        return decoded?.takeIf { it.isNotEmpty() }?.let {
+            PathCapabilities(it, platformInternet, platformValidated, metered)
+        }
     }
 
     fun evidence(): ProbeEvidence {
-        val outcome = when (outcomeKind) {
-            "HTTP" -> ProbeOutcome.HttpResponse(requireNotNull(httpStatus))
-            "FAILURE" -> ProbeOutcome.Failed(ProbeFailure.valueOf(requireNotNull(detail)))
-            "UNKNOWN" -> ProbeOutcome.Unobserved(CoverageGap.valueOf(requireNotNull(detail)))
-            else -> error("Unsupported observation kind")
-        }
+        val outcome =
+            when (outcomeKind) {
+                "HTTP" -> ProbeOutcome.HttpResponse(requireNotNull(httpStatus))
+                "FAILURE" -> ProbeOutcome.Failed(ProbeFailure.valueOf(requireNotNull(detail)))
+                "UNKNOWN" -> ProbeOutcome.Unobserved(CoverageGap.valueOf(requireNotNull(detail)))
+                else -> error("Unsupported observation kind")
+            }
         require(if (outcomeKind == "HTTP") detail == null else httpStatus == null)
         return ProbeEvidence(
-            UUID.fromString(evidenceId), UUID.fromString(contractId), contractRevision, sequence,
-            completedWallMillis, startedElapsedMillis, completedElapsedMillis,
+            UUID.fromString(evidenceId),
+            UUID.fromString(contractId),
+            contractRevision,
+            sequence,
+            completedWallMillis,
+            startedElapsedMillis,
+            completedElapsedMillis,
             ProbeContext(UUID.fromString(sessionId), pathToken?.let(UUID::fromString)),
-            outcome, scopeGap?.let(CoverageGap::valueOf),
+            outcome,
+            scopeGap?.let(CoverageGap::valueOf),
         )
     }
 
     companion object {
-        fun from(evidence: ProbeEvidence, path: PathCapabilities?): AvailabilityObservationRow {
+        fun from(
+            evidence: ProbeEvidence,
+            path: PathCapabilities?,
+        ): AvailabilityObservationRow {
             val result = evidence.outcome
             return AvailabilityObservationRow(
                 evidenceId = evidence.id.toString(),
@@ -90,19 +120,26 @@ data class AvailabilityObservationRow(
                 completedElapsedMillis = evidence.completedElapsedMillis,
                 sessionId = evidence.context.sessionId.toString(),
                 pathToken = evidence.context.pathToken?.toString(),
-                outcomeKind = when (result) {
-                    is ProbeOutcome.HttpResponse -> "HTTP"
-                    is ProbeOutcome.Failed -> "FAILURE"
-                    is ProbeOutcome.Unobserved -> "UNKNOWN"
-                },
+                outcomeKind =
+                    when (result) {
+                        is ProbeOutcome.HttpResponse -> "HTTP"
+                        is ProbeOutcome.Failed -> "FAILURE"
+                        is ProbeOutcome.Unobserved -> "UNKNOWN"
+                    },
                 httpStatus = (result as? ProbeOutcome.HttpResponse)?.statusCode,
-                detail = when (result) {
-                    is ProbeOutcome.HttpResponse -> null
-                    is ProbeOutcome.Failed -> result.failure.name
-                    is ProbeOutcome.Unobserved -> result.gap.name
-                },
+                detail =
+                    when (result) {
+                        is ProbeOutcome.HttpResponse -> null
+                        is ProbeOutcome.Failed -> result.failure.name
+                        is ProbeOutcome.Unobserved -> result.gap.name
+                    },
                 scopeGap = evidence.scopeGap?.name,
-                transports = path?.transports?.map { it.name }?.sorted()?.joinToString(","),
+                transports =
+                    path
+                        ?.transports
+                        ?.map { it.name }
+                        ?.sorted()
+                        ?.joinToString(","),
                 platformInternet = path?.internetCapability,
                 platformValidated = path?.validatedByPlatform,
                 metered = path?.metered,
@@ -156,11 +193,15 @@ abstract class AvailabilityDao {
 
     @Transaction
     open suspend fun append(row: AvailabilityObservationRow): AppendResult {
-        val contract = contract(row.contractId) ?: return AppendResult.CONTRACT_CHANGED
-        if (contract.revision != row.contractRevision) return AppendResult.CONTRACT_CHANGED
-        if (observationCount() >= MAX_OBSERVATIONS) return AppendResult.FULL
-        insertObservation(row)
-        return AppendResult.RECORDED
+        val contract = contract(row.contractId)
+        return when {
+            contract?.revision != row.contractRevision -> AppendResult.CONTRACT_CHANGED
+            observationCount() >= MAX_OBSERVATIONS -> AppendResult.FULL
+            else -> {
+                insertObservation(row)
+                AppendResult.RECORDED
+            }
+        }
     }
 
     @Query("DELETE FROM availability_contract WHERE id = :id")
@@ -175,14 +216,29 @@ abstract class AvailabilityDao {
     }
 }
 
-val AVAILABILITY_MIGRATION = object : Migration(1, 2) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("CREATE TABLE IF NOT EXISTS availability_contract (id TEXT NOT NULL PRIMARY KEY, revision INTEGER NOT NULL, graceMillis INTEGER NOT NULL, endpointCiphertext BLOB NOT NULL, createdWallMillis INTEGER NOT NULL)")
-        db.execSQL("CREATE TABLE IF NOT EXISTS availability_observation (sequence INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, evidenceId TEXT NOT NULL, contractId TEXT NOT NULL, contractRevision INTEGER NOT NULL, completedWallMillis INTEGER NOT NULL, startedElapsedMillis INTEGER NOT NULL, completedElapsedMillis INTEGER NOT NULL, sessionId TEXT NOT NULL, pathToken TEXT, outcomeKind TEXT NOT NULL, httpStatus INTEGER, detail TEXT, scopeGap TEXT, transports TEXT, platformInternet INTEGER, platformValidated INTEGER, metered INTEGER, FOREIGN KEY(contractId) REFERENCES availability_contract(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
-        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_availability_observation_evidenceId ON availability_observation (evidenceId)")
-        db.execSQL("CREATE INDEX IF NOT EXISTS index_availability_observation_contractId ON availability_observation (contractId)")
+val AVAILABILITY_MIGRATION =
+    object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS availability_contract (id TEXT NOT NULL PRIMARY KEY, " +
+                    "revision INTEGER NOT NULL, graceMillis INTEGER NOT NULL, " +
+                    "endpointCiphertext BLOB NOT NULL, createdWallMillis INTEGER NOT NULL)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS availability_observation (sequence INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "evidenceId TEXT NOT NULL, contractId TEXT NOT NULL, contractRevision INTEGER NOT NULL, " +
+                    "completedWallMillis INTEGER NOT NULL, startedElapsedMillis INTEGER NOT NULL, " +
+                    "completedElapsedMillis INTEGER NOT NULL, sessionId TEXT NOT NULL, pathToken TEXT, " +
+                    "outcomeKind TEXT NOT NULL, httpStatus INTEGER, detail TEXT, " +
+                    "scopeGap TEXT, transports TEXT, platformInternet INTEGER, platformValidated INTEGER, " +
+                    "metered INTEGER, FOREIGN KEY(contractId) REFERENCES availability_contract(id) ON UPDATE NO ACTION ON DELETE CASCADE)",
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS index_availability_observation_evidenceId ON availability_observation (evidenceId)",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_availability_observation_contractId ON availability_observation (contractId)")
+        }
     }
-}
 
 data class SavedAvailabilityContract(
     val rule: AvailabilityContract,
@@ -191,7 +247,11 @@ data class SavedAvailabilityContract(
     fun address(): String = endpoint.url.toString()
 }
 
-data class StoredContractSummary(val id: UUID, val graceMillis: Long, val address: String?) {
+data class StoredContractSummary(
+    val id: UUID,
+    val graceMillis: Long,
+    val address: String?,
+) {
     override fun toString(): String = "StoredContractSummary(redacted)"
 }
 
@@ -208,58 +268,74 @@ data class ContractHistory(
 }
 
 @Singleton
-class AvailabilityStore @Inject constructor(
-    private val dao: AvailabilityDao,
-    private val cipher: EndpointCipher,
-) {
-    suspend fun contracts(): List<StoredContractSummary> = withContext(Dispatchers.IO) {
-        dao.contracts().map { row ->
-            val id = UUID.fromString(row.id)
-            val address = try {
-                decrypt(row).address()
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                null
+class AvailabilityStore
+    @Inject
+    constructor(
+        private val dao: AvailabilityDao,
+        private val cipher: EndpointCipher,
+    ) {
+        suspend fun contracts(): List<StoredContractSummary> =
+            withContext(Dispatchers.IO) {
+                dao.contracts().map { row ->
+                    val id = UUID.fromString(row.id)
+                    val address =
+                        try {
+                            decrypt(row).address()
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            null
+                        }
+                    StoredContractSummary(id, row.graceMillis, address)
+                }
             }
-            StoredContractSummary(id, row.graceMillis, address)
+
+        suspend fun create(
+            endpoint: HttpsEndpoint,
+            graceMillis: Long,
+        ): UUID? =
+            withContext(Dispatchers.IO) {
+                require(graceMillis >= 0)
+                val id = UUID.randomUUID()
+                val row =
+                    AvailabilityContractRow(
+                        id.toString(),
+                        1,
+                        graceMillis,
+                        cipher.encrypt(id, endpoint.url.toString()),
+                        System.currentTimeMillis(),
+                    )
+                if (dao.create(row)) id else null
+            }
+
+        suspend fun load(id: UUID): SavedAvailabilityContract? =
+            withContext(Dispatchers.IO) {
+                dao.contract(id.toString())?.let(::decrypt)
+            }
+
+        suspend fun history(id: UUID): ContractHistory? =
+            withContext(Dispatchers.IO) {
+                val snapshot = dao.historyRows(id.toString()) ?: return@withContext null
+                val row = snapshot.contract
+                val records = snapshot.observations
+                val rule = AvailabilityContract(id, row.revision, row.graceMillis)
+                ContractHistory(records, AvailabilityReplay.replay(rule, records.map { it.evidence() }))
+            }
+
+        suspend fun canRecord(): Boolean = dao.observationCount() < AvailabilityDao.MAX_OBSERVATIONS
+
+        suspend fun record(
+            evidence: ProbeEvidence,
+            capabilities: PathCapabilities?,
+        ): AppendResult = dao.append(AvailabilityObservationRow.from(evidence, capabilities))
+
+        suspend fun delete(id: UUID) = dao.deleteContract(id.toString())
+
+        suspend fun clearHistory(id: UUID) = dao.deleteHistory(id.toString())
+
+        private fun decrypt(row: AvailabilityContractRow): SavedAvailabilityContract {
+            val id = UUID.fromString(row.id)
+            val endpoint = requireNotNull(HttpsEndpoint.parse(cipher.decrypt(id, row.endpointCiphertext)))
+            return SavedAvailabilityContract(AvailabilityContract(id, row.revision, row.graceMillis), endpoint)
         }
     }
-
-    suspend fun create(endpoint: HttpsEndpoint, graceMillis: Long): UUID? = withContext(Dispatchers.IO) {
-        require(graceMillis >= 0)
-        val id = UUID.randomUUID()
-        val row = AvailabilityContractRow(
-            id.toString(), 1, graceMillis, cipher.encrypt(id, endpoint.url.toString()),
-            System.currentTimeMillis(),
-        )
-        if (dao.create(row)) id else null
-    }
-
-    suspend fun load(id: UUID): SavedAvailabilityContract? = withContext(Dispatchers.IO) {
-        dao.contract(id.toString())?.let(::decrypt)
-    }
-
-    suspend fun history(id: UUID): ContractHistory? = withContext(Dispatchers.IO) {
-        val snapshot = dao.historyRows(id.toString()) ?: return@withContext null
-        val row = snapshot.contract
-        val records = snapshot.observations
-        val rule = AvailabilityContract(id, row.revision, row.graceMillis)
-        ContractHistory(records, AvailabilityReplay.replay(rule, records.map { it.evidence() }))
-    }
-
-    suspend fun canRecord(): Boolean = dao.observationCount() < AvailabilityDao.MAX_OBSERVATIONS
-
-    suspend fun record(evidence: ProbeEvidence, capabilities: PathCapabilities?): AppendResult =
-        dao.append(AvailabilityObservationRow.from(evidence, capabilities))
-
-    suspend fun delete(id: UUID) = dao.deleteContract(id.toString())
-
-    suspend fun clearHistory(id: UUID) = dao.deleteHistory(id.toString())
-
-    private fun decrypt(row: AvailabilityContractRow): SavedAvailabilityContract {
-        val id = UUID.fromString(row.id)
-        val endpoint = requireNotNull(HttpsEndpoint.parse(cipher.decrypt(id, row.endpointCiphertext)))
-        return SavedAvailabilityContract(AvailabilityContract(id, row.revision, row.graceMillis), endpoint)
-    }
-}
