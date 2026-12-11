@@ -17,8 +17,7 @@ data class AvailabilityTimeline internal constructor(
 object AvailabilityReplay {
     fun replay(contract: AvailabilityContract, records: Iterable<ProbeEvidence>): AvailabilityTimeline {
         val seen = HashSet<UUID>()
-        val incidents = mutableListOf<AvailabilityIncident>()
-        val open = mutableMapOf<ProbeContext, Int>()
+        val incidents = IncidentAccumulator(contract)
         var latest: AvailabilityAssessment? = null
         var ignored = 0
         for (record in records) {
@@ -32,30 +31,46 @@ object AvailabilityReplay {
                 is AssessmentResult.Accepted -> {
                     val assessment = result.assessment
                     latest = assessment
-                    when (assessment.outcome) {
-                        ContractOutcome.CONFIRMED_VIOLATION -> {
-                            if (record.context !in open) {
-                                open[record.context] = incidents.size
-                                incidents += AvailabilityIncident(
-                                    requireNotNull(assessment.anchor).evidenceId,
-                                    assessment,
-                                )
-                            }
-                        }
-                        ContractOutcome.OBSERVED_SUCCESS -> {
-                            open[record.context]?.let { index ->
-                                val incident = incidents[index]
-                                if (AvailabilityEvaluator.verifiesRecovery(contract, incident.confirmation, assessment)) {
-                                    incidents[index] = incident.copy(recovery = record)
-                                    open.remove(record.context)
-                                }
-                            }
-                        }
-                        ContractOutcome.GRACE_PENDING, ContractOutcome.UNKNOWN -> Unit
-                    }
+                    incidents.observe(assessment)
                 }
             }
         }
-        return AvailabilityTimeline(latest, incidents.toList(), ignored)
+        return AvailabilityTimeline(latest, incidents.snapshot(), ignored)
+    }
+}
+
+private class IncidentAccumulator(private val contract: AvailabilityContract) {
+    private val incidents = mutableListOf<AvailabilityIncident>()
+    private val open = mutableMapOf<ProbeContext, Int>()
+
+    fun snapshot(): List<AvailabilityIncident> = incidents.toList()
+
+    fun observe(assessment: AvailabilityAssessment) {
+        when (assessment.outcome) {
+            ContractOutcome.CONFIRMED_VIOLATION -> confirm(assessment)
+            ContractOutcome.OBSERVED_SUCCESS -> recover(assessment)
+            ContractOutcome.GRACE_PENDING, ContractOutcome.UNKNOWN -> Unit
+        }
+    }
+
+    private fun confirm(assessment: AvailabilityAssessment) {
+        val context = assessment.latest.context
+        if (context !in open) {
+            open[context] = incidents.size
+            incidents += AvailabilityIncident(
+                requireNotNull(assessment.anchor).evidenceId,
+                assessment,
+            )
+        }
+    }
+
+    private fun recover(assessment: AvailabilityAssessment) {
+        val context = assessment.latest.context
+        val index = open[context] ?: return
+        val incident = incidents[index]
+        if (AvailabilityEvaluator.verifiesRecovery(contract, incident.confirmation, assessment)) {
+            incidents[index] = incident.copy(recovery = assessment.latest)
+            open.remove(context)
+        }
     }
 }

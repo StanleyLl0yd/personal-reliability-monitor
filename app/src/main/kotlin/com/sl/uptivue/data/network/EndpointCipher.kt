@@ -41,7 +41,7 @@ class EndpointCipher
             value: ByteArray,
         ): String =
             synchronized(lock) {
-                require(value.size in (HEADER_BYTES + TAG_BYTES + 1)..(HEADER_BYTES + TAG_BYTES + MAX_PLAINTEXT_BYTES))
+                require(value.size in MIN_CIPHERTEXT_BYTES..MAX_CIPHERTEXT_BYTES)
                 require(value[0] == FORMAT)
                 val cipher = Cipher.getInstance("AES/GCM/NoPadding")
                 cipher.init(Cipher.DECRYPT_MODE, key(create = false), GCMParameterSpec(TAG_BITS, value, FORMAT_BYTES, IV_BYTES))
@@ -85,5 +85,7 @@ class EndpointCipher
             const val TAG_BYTES = TAG_BITS / Byte.SIZE_BITS
             const val KEY_BITS = 256
             const val MAX_PLAINTEXT_BYTES = 8192
+            const val MIN_CIPHERTEXT_BYTES = HEADER_BYTES + TAG_BYTES + 1
+            const val MAX_CIPHERTEXT_BYTES = HEADER_BYTES + TAG_BYTES + MAX_PLAINTEXT_BYTES
         }
     }

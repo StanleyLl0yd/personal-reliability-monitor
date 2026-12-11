@@ -52,8 +52,7 @@ class ManualAvailabilityCheck
             val observation =
                 captureManualProbe(
                     initial = observer.snapshot(),
-                    elapsed = SystemClock::elapsedRealtime,
-                    wall = System::currentTimeMillis,
+                    clock = ProbeClock(SystemClock::elapsedRealtime, System::currentTimeMillis),
                     prepare = { if (observer.start()) observer.awaitSnapshot() else observer.snapshot() },
                     snapshot = observer::snapshot,
                     check = { probe.check(contract.endpoint) },

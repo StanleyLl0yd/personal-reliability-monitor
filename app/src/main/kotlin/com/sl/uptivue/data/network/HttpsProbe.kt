@@ -38,7 +38,7 @@ class HttpsEndpoint private constructor(
                 ?.let(::HttpsEndpoint)
         }
 
-        private const val MAX_ENDPOINT_LENGTH = 2048
+        internal const val MAX_ENDPOINT_LENGTH = 2048
 
         private fun validInput(input: String): Boolean =
             input.length in 1..MAX_ENDPOINT_LENGTH &&

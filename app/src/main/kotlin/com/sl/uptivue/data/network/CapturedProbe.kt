@@ -19,20 +19,21 @@ internal data class CapturedProbe(
     val scopeGap: CoverageGap?,
 )
 
+internal class ProbeClock(val elapsed: () -> Long, val wall: () -> Long)
+
 internal suspend fun captureManualProbe(
     initial: DefaultPathSnapshot,
-    elapsed: () -> Long,
-    wall: () -> Long,
+    clock: ProbeClock,
     prepare: suspend () -> DefaultPathSnapshot,
     snapshot: () -> DefaultPathSnapshot,
     check: suspend () -> ProbeOutcome,
     onCancelled: suspend (CapturedProbe) -> Unit,
 ): CapturedProbe {
     var before = initial
-    var started = elapsed()
+    var started = clock.elapsed()
 
     fun capture(outcome: ProbeOutcome, gap: CoverageGap? = null) =
-        CapturedProbe(before, started, elapsed(), wall(), outcome, gap)
+        CapturedProbe(before, started, clock.elapsed(), clock.wall(), outcome, gap)
 
     return try {
         before = prepare()
@@ -46,7 +47,7 @@ internal suspend fun captureManualProbe(
         if (unavailable != null) {
             capture(ProbeOutcome.Unobserved(unavailable))
         } else {
-            started = elapsed()
+            started = clock.elapsed()
             val outcome = check()
             val after = snapshot()
             val gap = when {

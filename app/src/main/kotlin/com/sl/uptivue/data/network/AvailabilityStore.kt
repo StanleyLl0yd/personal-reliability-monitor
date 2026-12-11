@@ -68,14 +68,16 @@ data class AvailabilityObservationRow(
     val metered: Boolean?,
 ) {
     fun pathCapabilities(): PathCapabilities? {
-        if (transports == null || platformInternet == null || platformValidated == null || metered == null) {
+        if (platformInternet == null || platformValidated == null || metered == null) {
             return null
         }
         val decoded =
-            try {
-                transports.split(',').map(NetworkTransport::valueOf).toSet()
-            } catch (_: IllegalArgumentException) {
-                null
+            transports?.let { encoded ->
+                try {
+                    encoded.split(',').map(NetworkTransport::valueOf).toSet()
+                } catch (_: IllegalArgumentException) {
+                    null
+                }
             }
         return decoded?.takeIf { it.isNotEmpty() }?.let {
             PathCapabilities(it, platformInternet, platformValidated, metered)
@@ -155,6 +157,7 @@ data class AvailabilityHistoryRows(
 
 enum class AppendResult { RECORDED, FULL, CONTRACT_CHANGED }
 
+@Suppress("TooManyFunctions") // Keep transactional quota and revision guards in one Room DAO.
 @Dao
 abstract class AvailabilityDao {
     @Query("SELECT * FROM availability_contract ORDER BY createdWallMillis DESC, id")
@@ -225,18 +228,22 @@ val AVAILABILITY_MIGRATION =
                     "endpointCiphertext BLOB NOT NULL, createdWallMillis INTEGER NOT NULL)",
             )
             db.execSQL(
-                "CREATE TABLE IF NOT EXISTS availability_observation (sequence INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "CREATE TABLE IF NOT EXISTS availability_observation (sequence INTEGER PRIMARY KEY " +
+                    "AUTOINCREMENT NOT NULL, " +
                     "evidenceId TEXT NOT NULL, contractId TEXT NOT NULL, contractRevision INTEGER NOT NULL, " +
                     "completedWallMillis INTEGER NOT NULL, startedElapsedMillis INTEGER NOT NULL, " +
                     "completedElapsedMillis INTEGER NOT NULL, sessionId TEXT NOT NULL, pathToken TEXT, " +
                     "outcomeKind TEXT NOT NULL, httpStatus INTEGER, detail TEXT, " +
                     "scopeGap TEXT, transports TEXT, platformInternet INTEGER, platformValidated INTEGER, " +
-                    "metered INTEGER, FOREIGN KEY(contractId) REFERENCES availability_contract(id) ON UPDATE NO ACTION ON DELETE CASCADE)",
+                    "metered INTEGER, FOREIGN KEY(contractId) REFERENCES availability_contract(id) ON UPDATE " +
+                    "NO ACTION ON DELETE CASCADE)",
             )
             db.execSQL(
-                "CREATE UNIQUE INDEX IF NOT EXISTS index_availability_observation_evidenceId ON availability_observation (evidenceId)",
+                "CREATE UNIQUE INDEX IF NOT EXISTS index_availability_observation_evidenceId ON " +
+                    "availability_observation (evidenceId)",
             )
-            db.execSQL("CREATE INDEX IF NOT EXISTS index_availability_observation_contractId ON availability_observation (contractId)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_availability_observation_contractId ON " +
+                    "availability_observation (contractId)")
         }
     }
 

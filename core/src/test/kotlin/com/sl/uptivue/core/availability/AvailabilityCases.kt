@@ -14,9 +14,8 @@ object AvailabilityCases {
         outcome: ProbeOutcome = fail,
         scope: ProbeContext = context,
         wall: Long = 10000 + elapsed,
-        revision: Int = 1,
     ) = ProbeEvidence(
-        UUID(4, sequence), contract.id, revision, sequence, wall, elapsed, elapsed, scope, outcome,
+        UUID(4, sequence), contract.id, contract.revision, sequence, wall, elapsed, elapsed, scope, outcome,
     )
 
     private fun assess(
@@ -139,7 +138,7 @@ object AvailabilityCases {
     }
 
     fun foreignRevisionAndInvalidEvidenceRejected() {
-        check(runCatching { assess(probe(1, 1, revision = 2)) }.exceptionOrNull() is IllegalArgumentException)
+        check(runCatching { assess(probe(1, 1).copy(contractRevision = 2)) }.exceptionOrNull() is IllegalArgumentException)
         check(runCatching { assess(probe(1, 1).copy(contractId = UUID(9, 9))) }
             .exceptionOrNull() is IllegalArgumentException)
         check(runCatching { contract.copy(graceMillis = -1) }.exceptionOrNull() is IllegalArgumentException)

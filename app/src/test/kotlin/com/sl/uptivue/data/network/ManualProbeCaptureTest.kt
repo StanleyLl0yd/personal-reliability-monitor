@@ -31,7 +31,7 @@ class ManualProbeCaptureTest {
         )) {
             var dispatched = false
             val result = captureManualProbe(
-                unknown, { 10L }, { 20L },
+                unknown, ProbeClock({ 10L }, { 20L }),
                 { unknown.copy(status = status) }, { error("No request issued") },
                 { dispatched = true; ProbeOutcome.HttpResponse(200) },
                 { error("Unexpected cancellation") },
@@ -45,7 +45,7 @@ class ManualProbeCaptureTest {
     fun observedRequestExcludesPreparationTimeAndRetainsRawResponseAfterPathChange() = runBlocking {
         var time = 10L
         val result = captureManualProbe(
-            unknown, { time }, { 42L },
+            unknown, ProbeClock({ time }, { 42L }),
             { time = 20L; observed },
             { observed.copy(context = scope.copy(pathToken = UUID(2, 2))) },
             { time = 30L; ProbeOutcome.HttpResponse(204) },
@@ -62,7 +62,7 @@ class ManualProbeCaptureTest {
     @Test
     fun stablePathPreservesComparableResponse() = runBlocking {
         val result = captureManualProbe(
-            unknown, { 10L }, { 20L }, { observed }, { observed },
+            unknown, ProbeClock({ 10L }, { 20L }), { observed }, { observed },
             { ProbeOutcome.HttpResponse(503) }, { error("Unexpected cancellation") },
         )
         assertEquals(ProbeOutcome.HttpResponse(503), result.outcome)
@@ -76,7 +76,7 @@ class ManualProbeCaptureTest {
             var dispatched = false
             val job = launch(start = CoroutineStart.UNDISPATCHED) {
                 captureManualProbe(
-                    unknown, { 10L }, { 20L },
+                    unknown, ProbeClock({ 10L }, { 20L }),
                     { if (cancelDuringPrepare) awaitCancellation() else observed },
                     { error("Cancelled request cannot have after snapshot") },
                     { dispatched = true; awaitCancellation() },
