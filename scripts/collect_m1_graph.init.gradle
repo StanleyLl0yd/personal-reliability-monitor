@@ -1,0 +1,113 @@
+import groovy.json.JsonOutput
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
+import java.security.DigestInputStream
+import java.security.MessageDigest
+
+gradle.projectsEvaluated {
+    def root = gradle.rootProject
+    def output = new File(System.getenv('UPTIVUE_EVIDENCE_DIR') ?: '')
+    if (!output.isDirectory()) {
+        throw new GradleException('Missing evidence directory')
+    }
+
+    def writeReport = { String name, Object data ->
+        new File(output, name).text = JsonOutput.prettyPrint(JsonOutput.toJson(data)) + '\n'
+    }
+    def describe = { configuration ->
+        def result = configuration.incoming.resolutionResult
+        def edges = result.allDependencies.collect { dependency ->
+            def edge = [from: dependency.from.id.displayName, requested: dependency.requested.displayName]
+            if (dependency instanceof ResolvedDependencyResult) {
+                edge.selected = dependency.selected.id.displayName
+            } else {
+                edge.failure = dependency.failure.message
+            }
+            edge
+        }.sort { edge -> [edge.from, edge.requested, edge.selected ?: ''].join('|') }
+        [root: result.root.id.displayName, edges: edges]
+    }
+
+    root.tasks.register('collectResolvedEvidence') {
+        doLast {
+            def report = [:]
+            def failures = []
+            def record = { String name, configuration ->
+                try {
+                    if (configuration == null || !configuration.canBeResolved) {
+                        throw new GradleException('Configuration unavailable or not resolvable')
+                    }
+                    report[name] = describe(configuration)
+                    if (report[name].edges.any { it.containsKey('failure') }) {
+                        failures.add(name)
+                    }
+                } catch (Exception failure) {
+                    report[name] = [failure: failure.message]
+                    failures.add(name)
+                }
+                writeReport('resolved-graph.json', report)
+            }
+
+            root.allprojects.sort { it.path }.each { project ->
+                record(project.path + ':buildscript:classpath', project.buildscript.configurations.findByName('classpath'))
+            }
+            def app = root.project(':app')
+            ["_agp_internal_release_kspClasspath","_internal-unified-test-platform-android-device-provider-ddmlib","_internal-unified-test-platform-android-driver-instrumentation","_internal-unified-test-platform-android-test-plugin","_internal-unified-test-platform-android-test-plugin-host-additional-test-output","_internal-unified-test-platform-android-test-plugin-host-apk-installer","_internal-unified-test-platform-android-test-plugin-host-coverage","_internal-unified-test-platform-android-test-plugin-host-device-info","_internal-unified-test-platform-android-test-plugin-host-emulator-control","_internal-unified-test-platform-android-test-plugin-host-logcat","_internal-unified-test-platform-android-test-plugin-result-listener-gradle","_internal-unified-test-platform-core","_internal-unified-test-platform-gradle-work-action","_internal-unified-test-platform-launcher","hiltAnnotationProcessorRelease","hiltAnnotationProcessorReleaseAndroidTest","hiltAnnotationProcessorReleaseUnitTest","kspReleaseAndroidTestKotlinProcessorClasspath","kspReleaseKotlinProcessorClasspath","kspReleaseUnitTestKotlinProcessorClasspath","releaseRuntimeClasspath"].each { name ->
+                record(':app:' + name, app.configurations.findByName(name))
+            }
+            if (!failures.isEmpty()) {
+                throw new GradleException('Incomplete graph: ' + failures.join(', '))
+            }
+        }
+    }
+
+    root.tasks.register('collectFrozenCompiler') {
+        doLast {
+            def staticProject = root.name == 'uptivue-static-analysis'
+            def targets = staticProject ?
+                [[root, 'detektCli', '2.0.21', '9fa8cdd1de0dccffe154c997d423ec6b5f53cd6d9177e3a77a9b0de03fb1bc81']] :
+                [[root.project(':core'), 'kotlinCompilerClasspath', '2.4.20', 'cf97161430683fb9af96dc6a7017ffae1fe8737b80d12eee11f2fe3e76f8ded8'],
+                 [root.project(':core'), 'kotlinAbiValidationCompatClasspath', '2.4.0', 'c2b25e8c1c93ec416ba4327f5e31eaec0f0c8847241b9353e294b8db9dce564f']]
+            def report = []
+            targets.each { project, configurationName, version, expected ->
+                def row = [project: project.path, configuration: configurationName, version: version, expected: expected,
+                           acquisition: 'Gradle strict resolution; authoritative origin requires matching download evidence']
+                try {
+                    def configuration = project.configurations.getByName(configurationName)
+                    def artifacts = configuration.incoming.artifactView {
+                        componentFilter { id ->
+                            id instanceof ModuleComponentIdentifier &&
+                                id.group == 'org.jetbrains.kotlin' &&
+                                id.module == 'kotlin-compiler-embeddable' &&
+                                id.version == version
+                        }
+                    }.artifacts.artifacts
+                    if (artifacts.size() != 1) {
+                        throw new GradleException('Expected exactly one selected compiler artifact')
+                    }
+                    def artifact = artifacts.iterator().next()
+                    def digest = MessageDigest.getInstance('SHA-256')
+                    artifact.file.withInputStream { input ->
+                        def stream = new DigestInputStream(input, digest)
+                        byte[] buffer = new byte[65536]
+                        while (stream.read(buffer) != -1) {
+                            // Hash selected bytes only.
+                        }
+                    }
+                    row.artifact = artifact.file.name
+                    row.actual = digest.digest().encodeHex().toString()
+                    row.status = row.artifact == "kotlin-compiler-embeddable-${version}.jar" &&
+                        row.actual == expected ? 'match' : 'mismatch'
+                } catch (Exception failure) {
+                    row.status = 'unresolved'
+                    row.failure = failure.message
+                }
+                report.add(row)
+                writeReport(staticProject ? 'static-compiler.json' : 'project-compilers.json', report)
+            }
+            if (report.any { it.status != 'match' }) {
+                throw new GradleException('Incomplete compiler digest evidence')
+            }
+        }
+    }
+}
