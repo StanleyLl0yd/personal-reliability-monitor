@@ -4,13 +4,24 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.sl.uptivue.core.availability.*
+import com.sl.uptivue.core.availability.ContractOutcome
+import com.sl.uptivue.core.availability.ProbeContext
+import com.sl.uptivue.core.availability.ProbeEvidence
+import com.sl.uptivue.core.availability.ProbeOutcome
 import com.sl.uptivue.data.EvidenceDatabase
-import com.sl.uptivue.data.network.*
+import com.sl.uptivue.data.network.AVAILABILITY_MIGRATION
+import com.sl.uptivue.data.network.AppendResult
+import com.sl.uptivue.data.network.AvailabilityStore
+import com.sl.uptivue.data.network.EndpointCipher
+import com.sl.uptivue.data.network.HttpsEndpoint
 import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -22,15 +33,7 @@ class AvailabilityStorageTest {
         val name = "migration-fixture-${UUID.randomUUID()}.db"
         val firstTestId = UUID.randomUUID().toString()
         try {
-            context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
-                db.execSQL("CREATE TABLE IF NOT EXISTS test_evidence (sequence INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, evidenceId TEXT NOT NULL, source TEXT NOT NULL, provenance TEXT NOT NULL, wallTimeMillis INTEGER NOT NULL, elapsedRealtimeMillis INTEGER NOT NULL, sessionId TEXT NOT NULL, outcome TEXT NOT NULL, coverage TEXT NOT NULL)")
-                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_test_evidence_evidenceId ON test_evidence (evidenceId)")
-                db.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
-                db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ed4edcd4e557fe29260a02014eb405bd')")
-                db.execSQL("INSERT INTO test_evidence (evidenceId,source,provenance,wallTimeMillis,elapsedRealtimeMillis,sessionId,outcome,coverage) VALUES (?,?,?,?,?,?,?,?)",
-                    arrayOf<Any>(firstTestId, "LOCAL_STORAGE_TEST", "USER_REQUESTED_TEST", 100L, 10L, UUID.randomUUID().toString(), "TEST_RECORDED", "POINT_ONLY"))
-                db.version = 1
-            }
+            seedVersionOne(name, firstTestId)
             val keyCipher = EndpointCipher()
             var savedId: UUID? = null
             val endpoint = "https://example.test/fixture"
@@ -49,7 +52,7 @@ class AvailabilityStorageTest {
                         startedElapsedMillis = 40, completedElapsedMillis = 50, outcome = ProbeOutcome.HttpResponse(204))
                     assertEquals(AppendResult.RECORDED, store.record(failed, null))
                     assertEquals(AppendResult.RECORDED, store.record(recovered, null))
-                    assertTrue(runCatching { store.record(failed, null) }.isFailure)
+                    assertAppendGuards(store, failed)
                     val snapshot = requireNotNull(database.availability().historyRows(id.toString()))
                     assertEquals(id.toString(), snapshot.contract.id)
                     assertEquals(listOf(failed.id.toString(), recovered.id.toString()), snapshot.observations.map { it.evidenceId })
@@ -70,6 +73,13 @@ class AvailabilityStorageTest {
                         ProbeEvidence(UUID.randomUUID(), id, 1, 1, 400, 60, 70, path, ProbeOutcome.HttpResponse(200)), null))
                     store.delete(id)
                     assertNull(store.load(id))
+                    assertEquals(
+                        AppendResult.CONTRACT_CHANGED,
+                        store.record(
+                            ProbeEvidence(UUID.randomUUID(), id, 1, 1, 500, 80, 90, path, ProbeOutcome.HttpResponse(200)),
+                            null,
+                        ),
+                    )
                     assertNull(database.availability().historyRows(id.toString()))
                     assertTrue(database.availability().observations(id.toString()).isEmpty())
                     assertEquals(firstTestId, database.tests().history().first().single().evidenceId)
@@ -78,6 +88,24 @@ class AvailabilityStorageTest {
             context.deleteDatabase(name)
         }
         Unit
+    }
+
+    private fun seedVersionOne(name: String, firstTestId: String) {
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+            db.execSQL("CREATE TABLE IF NOT EXISTS test_evidence (sequence INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, evidenceId TEXT NOT NULL, source TEXT NOT NULL, provenance TEXT NOT NULL, wallTimeMillis INTEGER NOT NULL, elapsedRealtimeMillis INTEGER NOT NULL, sessionId TEXT NOT NULL, outcome TEXT NOT NULL, coverage TEXT NOT NULL)")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_test_evidence_evidenceId ON test_evidence (evidenceId)")
+            db.execSQL("CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)")
+            db.execSQL("INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ed4edcd4e557fe29260a02014eb405bd')")
+            db.execSQL("INSERT INTO test_evidence (evidenceId,source,provenance,wallTimeMillis,elapsedRealtimeMillis,sessionId,outcome,coverage) VALUES (?,?,?,?,?,?,?,?)",
+                arrayOf<Any>(firstTestId, "LOCAL_STORAGE_TEST", "USER_REQUESTED_TEST", 100L, 10L, UUID.randomUUID().toString(), "TEST_RECORDED", "POINT_ONLY"))
+            db.version = 1
+        }
+    }
+
+    private suspend fun assertAppendGuards(store: AvailabilityStore, evidence: ProbeEvidence) {
+        val stale = evidence.copy(id = UUID.randomUUID(), contractRevision = evidence.contractRevision + 1)
+        assertEquals(AppendResult.CONTRACT_CHANGED, store.record(stale, null))
+        assertTrue(runCatching { store.record(evidence, null) }.isFailure)
     }
 
     private suspend fun withDatabase(name: String, action: suspend (EvidenceDatabase) -> Unit) {

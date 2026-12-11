@@ -2,7 +2,12 @@ package com.sl.uptivue.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.sl.uptivue.data.network.*
+import com.sl.uptivue.data.network.AvailabilityStore
+import com.sl.uptivue.data.network.ContractHistory
+import com.sl.uptivue.data.network.HttpsEndpoint
+import com.sl.uptivue.data.network.ManualAvailabilityCheck
+import com.sl.uptivue.data.network.ManualCheckResult
+import com.sl.uptivue.data.network.StoredContractSummary
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.UUID
 import javax.inject.Inject
@@ -13,6 +18,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+internal const val MAX_GRACE_SECONDS = 86_400L
+internal const val MILLIS_PER_SECOND = 1000L
+
+enum class NetworkDeleteTarget { CONTRACT, HISTORY }
 
 enum class NetworkNotice { IDLE, BUSY, SAVED, INVALID, FULL, RECORDED, CANCELLED, DELETED, FAILED }
 
@@ -43,12 +53,12 @@ class AvailabilityViewModel @Inject constructor(
         if (task?.isActive == true) return
         val endpoint = HttpsEndpoint.parse(address)
         val seconds = graceSeconds.toLongOrNull()
-        if (endpoint == null || seconds == null || seconds !in 0..86400) {
+        if (endpoint == null || seconds == null || seconds !in 0L..MAX_GRACE_SECONDS) {
             _state.value = _state.value.copy(notice = NetworkNotice.INVALID)
             return
         }
         execute {
-            val id = store.create(endpoint, seconds * 1000)
+            val id = store.create(endpoint, seconds * MILLIS_PER_SECOND)
             load(id ?: _state.value.selected, if (id == null) NetworkNotice.FULL else NetworkNotice.SAVED)
         }
     }
@@ -65,19 +75,20 @@ class AvailabilityViewModel @Inject constructor(
         }
     }
 
-    fun deleteContract() {
+    fun delete(target: NetworkDeleteTarget) {
         val id = _state.value.selected ?: return
         execute {
-            store.delete(id)
-            load(null, NetworkNotice.DELETED)
-        }
-    }
-
-    fun deleteHistory() {
-        val id = _state.value.selected ?: return
-        execute {
-            store.clearHistory(id)
-            load(id, NetworkNotice.DELETED)
+            val selection = when (target) {
+                NetworkDeleteTarget.CONTRACT -> {
+                    store.delete(id)
+                    null
+                }
+                NetworkDeleteTarget.HISTORY -> {
+                    store.clearHistory(id)
+                    id
+                }
+            }
+            load(selection, NetworkNotice.DELETED)
         }
     }
 

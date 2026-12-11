@@ -43,3 +43,43 @@ jobs:
           java-version: '21'
       - name: Check tracked Kotlin sources
         run: bash scripts/ktlint_check.sh
+
+  format-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Produce reviewed candidate for M2-specific files
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/m2/network-hardening
+          tool="$(mktemp)"
+          trap 'rm -f "$tool"' EXIT
+          curl --fail --silent --show-error --location --retry 2 https://github.com/ktlint/ktlint/releases/download/1.8.0/ktlint -o "$tool"
+          echo "a3fd620207d5c40da6ca789b95e7f823c54e854b7fade7f613e91096a3706d75  $tool" | sha256sum --check
+          chmod 700 "$tool"
+          git ls-files -z -- \
+            'app/src/main/kotlin/com/sl/uptivue/data/network/*.kt' \
+            'app/src/main/kotlin/com/sl/uptivue/ui/Network*.kt' \
+            'app/src/main/kotlin/com/sl/uptivue/ui/AvailabilityViewModel.kt' \
+            'app/src/androidTest/kotlin/com/sl/uptivue/Availability*.kt' \
+            'app/src/test/kotlin/com/sl/uptivue/data/network/*.kt' \
+            'core/src/main/kotlin/com/sl/uptivue/core/availability/*.kt' \
+            'core/src/test/kotlin/com/sl/uptivue/core/availability/*.kt' | xargs -0 -r "$tool" --reporter=plain --format
+      - name: Expose formatting candidates without committing
+        if: always()
+        run: |
+          git diff --stat
+          while IFS= read -r -d '' file; do
+            echo "BEGIN_FORMATTED $file"
+            cat "$file"
+            printf '\nEND_FORMATTED %s\n' "$file"
+          done < <(git diff --name-only -z -- '*.kt')
