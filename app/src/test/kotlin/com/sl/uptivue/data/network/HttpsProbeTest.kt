@@ -20,10 +20,31 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HttpsProbeTest {
+    @Test
+    fun endpointInputBoundary() {
+        val base = "https://example.test/"
+        val maximum = base + "a".repeat(2048 - base.length)
+        assertNotNull(HttpsEndpoint.parse(maximum))
+        assertNull(HttpsEndpoint.parse(maximum + "a"))
+        assertNotNull(HttpsEndpoint.parse("HTTPS://example.test/path"))
+        for (invalid in listOf(
+            "https://example.test/?",
+            "https://example.test/#",
+            "https://:pass@example.test/",
+            "https://example.test/\u007f",
+            "https://example.test/\u00a0",
+        )) {
+            assertNull(HttpsEndpoint.parse(invalid))
+        }
+    }
+
     @Test fun endpointPolicy() {
         for (valid in listOf(
             "https://example.test/health",

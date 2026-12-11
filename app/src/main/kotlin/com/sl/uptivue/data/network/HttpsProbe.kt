@@ -31,26 +31,34 @@ class HttpsEndpoint private constructor(
 ) {
     companion object {
         fun parse(input: String): HttpsEndpoint? {
-            if (!validInput(input)) return null
-            return input.toHttpUrlOrNull()?.takeIf(::validUrl)?.let(::HttpsEndpoint)
+            return input.takeIf(::validInput)
+                ?.takeIf(::validAuthority)
+                ?.toHttpUrlOrNull()
+                ?.takeIf(::validUrl)
+                ?.let(::HttpsEndpoint)
         }
 
         private const val MAX_ENDPOINT_LENGTH = 2048
 
-        private fun validInput(input: String): Boolean {
-            val authority = input.substringAfter("://").substringBefore('/')
-            return input.length in 1..MAX_ENDPOINT_LENGTH &&
+        private fun validInput(input: String): Boolean =
+            input.length in 1..MAX_ENDPOINT_LENGTH &&
                 input.none { it.isWhitespace() || it.isISOControl() } &&
                 input.startsWith("https://", ignoreCase = true) &&
-                '\\' !in input && authority.isNotEmpty() && '@' !in authority
+                '\\' !in input
+
+        private fun validAuthority(input: String): Boolean {
+            val authority = input.substringAfter("://").substringBefore('/')
+            return authority.isNotEmpty() && '@' !in authority
         }
 
         private fun validUrl(url: HttpUrl): Boolean =
             url.isHttps &&
                 url.encodedUsername.isEmpty() &&
                 url.encodedPassword.isEmpty() &&
-                url.encodedQuery == null &&
-                url.encodedFragment == null
+                noUrlExtras(url)
+
+        private fun noUrlExtras(url: HttpUrl): Boolean =
+            url.encodedQuery == null && url.encodedFragment == null
     }
 
     override fun toString(): String = "HttpsEndpoint(redacted)"

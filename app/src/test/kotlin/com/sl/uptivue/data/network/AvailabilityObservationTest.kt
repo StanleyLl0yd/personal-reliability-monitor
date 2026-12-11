@@ -1,8 +1,21 @@
 package com.sl.uptivue.data.network
 
-import com.sl.uptivue.core.availability.*
+import com.sl.uptivue.core.availability.AssessmentResult
+import com.sl.uptivue.core.availability.AvailabilityContract
+import com.sl.uptivue.core.availability.AvailabilityEvaluator
+import com.sl.uptivue.core.availability.AvailabilityReplay
+import com.sl.uptivue.core.availability.ContractOutcome
+import com.sl.uptivue.core.availability.CoverageGap
+import com.sl.uptivue.core.availability.NetworkTransport
+import com.sl.uptivue.core.availability.PathCapabilities
+import com.sl.uptivue.core.availability.ProbeContext
+import com.sl.uptivue.core.availability.ProbeEvidence
+import com.sl.uptivue.core.availability.ProbeFailure
+import com.sl.uptivue.core.availability.ProbeOutcome
 import java.util.UUID
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AvailabilityObservationTest {
@@ -35,9 +48,19 @@ class AvailabilityObservationTest {
         val capabilities = PathCapabilities(setOf(NetworkTransport.WIFI, NetworkTransport.VPN), true, false, true)
         val row = AvailabilityObservationRow.from(evidence(ProbeOutcome.HttpResponse(200)), capabilities)
         assertEquals(capabilities, row.pathCapabilities())
-        assertNull(row.copy(platformValidated = null).pathCapabilities())
-        assertNull(row.copy(transports = "UNKNOWN_FUTURE_TRANSPORT").pathCapabilities())
-        assertNull(row.copy(transports = null).pathCapabilities())
+        val incomplete = listOf(
+            row.copy(platformInternet = null),
+            row.copy(platformValidated = null),
+            row.copy(metered = null),
+            row.copy(transports = null),
+            row.copy(transports = ""),
+            row.copy(transports = "WIFI,UNKNOWN_FUTURE_TRANSPORT"),
+            row.copy(transports = "WIFI,"),
+        )
+        for (invalid in incomplete) {
+            assertNull(invalid.pathCapabilities())
+        }
+        assertEquals(capabilities, row.copy(transports = "VPN,WIFI").pathCapabilities())
     }
 
     @Test fun displayedContextBelongsToAcceptedEvidenceRatherThanNewestStoredRow() {
